@@ -8,7 +8,7 @@ case $2 in
     *) exit 1 ;;
 esac
 mkdir -p "$licenses"
-tar -xJf "out/$LLVM_SOURCE" --strip-components=1 -C "$licenses" \
+tar -xJf "out/$LLVM_SOURCE" --no-same-permissions --strip-components=1 -C "$licenses" \
     "$source"/{llvm,clang}/LICENSE.TXT "${notices[@]/#/$source/}" \
     "$source"/llvm/lib/Support/{BLAKE3/LICENSE,COPYRIGHT.regex,regstrlcpy.c,xxhash.cpp,MD5.cpp,ConvertUTF.cpp,UnicodeNameToCodepointGenerated.cpp}
 support="$licenses/llvm/lib/Support"
