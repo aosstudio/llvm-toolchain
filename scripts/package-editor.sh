@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+umask 022
+printf '%s  out/%s\n' "$LLVM_SHA256" "$LLVM_SOURCE" | sha256sum --check
+if [[ $(uname -s) == Linux ]]; then
+    case "$(findmnt -n -o FSTYPE -T out)" in
+        tmpfs|ramfs) echo 'Use a disk-backed output directory.' >&2; exit 1 ;;
+    esac
+fi
+work=$(mktemp -d out/editor.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+stage="$work/package"
+licenses="$stage/share/licenses"
+mkdir -p "$licenses" out/dist
+source=${LLVM_SOURCE%.tar.xz}
+export XZ_OPT=-T4
+if [[ $HOST == x86_64-macos ]]; then
+    # LLVM 21.1.8 publishes only Apple Silicon binaries for macOS.
+    export TMPDIR="$PWD/$work/tmp"
+    mkdir "$TMPDIR"
+    tar -xJf "out/$LLVM_SOURCE" -C "$work" "$source"/{llvm,clang,clang-tools-extra,cmake,third-party}
+    cmake -G Ninja -S "$work/$source/llvm" -B "$work/build" \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_SYSTEM_NAME=Darwin \
+        -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DLLVM_HOST_TRIPLE=x86_64-apple-darwin \
+        -DLLVM_ENABLE_PROJECTS='clang;clang-tools-extra' -DLLVM_TARGETS_TO_BUILD='AArch64;ARM;RISCV;X86' \
+        -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF \
+        -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF \
+        -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_PARALLEL_LINK_JOBS=1
+    cmake --build "$work/build" --parallel "${BUILD_JOBS:-4}" --target clangd clang-format clang-resource-headers
+    mkdir -p "$stage/bin" "$stage/lib/clang/21"
+    cp "$work/build/bin/"{clangd,clang-format} "$stage/bin/"
+    cp -R "$work/build/lib/clang/21/include" "$stage/lib/clang/21/"
+    for tool in "$stage"/bin/*; do
+        strip -S "$tool"
+        codesign --force --sign - --timestamp=none "$tool"
+    done
+elif [[ $HOST == *-linux-musl ]]; then
+    inputs=out/$HOST
+    (cd "$inputs" && sha256sum --strict -c "../../locks/$HOST.sha256")
+    mkdir -p "$stage/bin" "$stage/lib"
+    while read -r _ name; do
+        case "$name" in
+            clang21-extra-tools-*) files=(usr/lib/llvm21/bin/{clangd,clang-format}) ;;
+            clang21-headers-*) files=(usr/lib/llvm21/lib/clang/21/include) ;;
+            clang21-libs-*) files=(usr/lib/llvm21/lib/libclang-cpp.so.21.1) ;;
+            llvm21-libs-*) files=(usr/lib/libLLVM.so.21.1) ;;
+            *) exit 1 ;;
+        esac
+        tar --warning=no-unknown-keyword -xzf "$inputs/$name" -C "$work" "${files[@]}"
+    done < "locks/$HOST.sha256"
+    mv "$work"/usr/lib/llvm21/bin/* "$stage/bin/"
+    mv "$work"/usr/lib/llvm21/lib/* "$work/usr/lib/libLLVM.so.21.1" "$stage/lib/"
+    for tool in "$stage"/bin/*; do
+        patchelf --set-rpath "\$ORIGIN/../lib" "$tool"
+    done
+    printf '%s\n' 'AOSStudio changed the RUNPATH of Alpine clangd and clang-format to load the accompanying LLVM and Clang libraries.' > "$licenses/NOTICE"
+else
+    printf '%s  out/%s\n' "$LLVM_BINARY_SHA256" "$LLVM_BINARY" | sha256sum --check
+    binary=${LLVM_BINARY%.tar.xz}
+    suffix=
+    if [[ $HOST == *-windows ]]; then
+        suffix=.exe
+    fi
+    tar -xJf "out/$LLVM_BINARY" --strip-components=1 -C "$stage" \
+        "$binary/bin/clangd$suffix" "$binary/bin/clang-format$suffix" "$binary/lib/clang/${LLVM_VERSION%%.*}/include"
+fi
+
+bash scripts/llvm-notices.sh "$licenses" editor
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
+    -C "$stage" -cf - bin lib share | gzip -n > "$work/$EDITOR_ASSET"
+mv -f "$work/$EDITOR_ASSET" "out/dist/$EDITOR_ASSET"
+sha256sum "out/dist/$EDITOR_ASSET"

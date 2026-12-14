@@ -1,0 +1,95 @@
+# Build and use AOSStudio LLVM Toolchain
+
+The editor tools, debugger and full toolchain use [LLVM 21.1.8](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
+
+## C/C++ editor tools
+
+Use GNU Make, Bash, curl, coreutils, GNU tar, xz and gzip. Linux assembly also needs findmnt and, for musl, patchelf. Set `HOST` to `x86_64-linux-gnu` (default), `aarch64-linux-gnu`, `x86_64-linux-musl` or `aarch64-linux-musl`. All four archives can be assembled on Debian 13. Run verification on the corresponding host with its [runtime dependencies](../README.md).
+
+```sh
+make build-editor HOST=x86_64-linux-gnu
+make verify-editor HOST=x86_64-linux-gnu
+```
+
+For offline builds, run `make fetch-editor` once with network access and then `make package-editor` offline, specifying the same `HOST` both times. Assembly verifies every input before extraction. The output is `out/dist/aosstudio-clang-tools-21.1.8-<host>.tar.gz`. LLVM, Clang and clang-tools-extra use Apache-2.0 with LLVM exceptions. Keep the upstream notices with the package.
+
+The glibc builds use LLVM's release executables and resource headers. The musl builds use Alpine 3.24 packages from [clang21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/ae31ee6bd9b88ee679224bbb0105585725b33cdc/main/clang21) and [llvm21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/4b9b094db09064adf09759b02ce63d23ab3d8cbb/main/llvm21), pinned separately for [x86-64](../locks/x86_64-linux-musl.sha256) and [ARM64](../locks/aarch64-linux-musl.sha256). The executables use a relative RUNPATH to find the bundled LLVM and Clang shared libraries after extraction.
+
+Dispatch the CI workflow to build and test all eight editor hosts. Each job uploads the archive before verification. The two Windows targets and Apple Silicon use LLVM release archives. Intel macOS builds the tools from the pinned sources with Xcode, CMake and Ninja on Apple Silicon and runs them under Rosetta. The separate Build workflow produces the full Linux toolchain.
+
+For the Android check, build the SDK's JNI sample with Gradle in Debug mode for x86-64. Run the check with the same filesystem paths that were visible to Gradle. The compilation database contains absolute paths to the source, build directory and NDK.
+
+```sh
+make verify-editor-jni JNI_APP=/mnt/project/jni-app
+```
+
+This checks formatting and parses the JNI source with the packaged clangd. It requires an Android target and sysroot in the command selected from the Gradle compilation database. A fallback host command fails verification.
+
+## LLDB and Android debugging
+
+Use the same four Linux host names as the editor packages. Install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and patchelf. Build on disk and leave the output directory in place to reuse the verified LLVM sources.
+
+For glibc, use Debian 13 with `dpkg-deb`. The [x86-64](../locks/lldb-x86_64-linux-gnu.sha256) and [ARM64](../locks/lldb-aarch64-linux-gnu.sha256) locks cover Debian's LLVM 21 backport, CPython 3.13 and libxml2. Both architectures can be packaged on one machine. Run verification on the matching host.
+
+```sh
+make build-lldb HOST=x86_64-linux-gnu
+make verify-lldb HOST=x86_64-linux-gnu
+```
+
+For musl, build LLDB from source on the target Alpine 3.24 host against LLVM and Clang 21.1.8. Install the following additional build dependencies.
+
+```sh
+apk add cmake ninja-is-really-ninja python3 util-linux g++ linux-headers \
+  clang21=21.1.8-r3 clang21-dev clang21-static clang21-libclang clang21-extra-tools \
+  llvm21-dev=21.1.8-r1 llvm21-static llvm21-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
+CC=clang-21 CXX=clang++-21 make build-lldb HOST="$(uname -m)-linux-musl"
+make verify-lldb HOST="$(uname -m)-linux-musl"
+```
+
+The output is `out/dist/aosstudio-lldb-21.1.8-<host>.tar.gz`. Verification extracts the package to a new path, checks the debugger and adapter versions and resolves a breakpoint in a C++ program with debug information.
+
+### Android server
+
+On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils` and extract the [AOSStudio NDK](https://github.com/aosstudio/ndk) revision `28.2.13676358`. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
+
+```sh
+make build-android-server ANDROID_ABI=x86_64
+make verify-android-server ANDROID_ABI=x86_64
+```
+
+The output is `out/dist/aosstudio-lldb-server-21.1.8-android-<abi>.tar.gz`. The server targets Android API 28 and links the C++ runtime statically. The archive check inspects the ELF architecture, Android loader, shared library dependencies and license notices. A live breakpoint test also needs a matching Android device or emulator and a debuggable app.
+
+### JNI breakpoint check
+
+Use the SDK debug sample `demo.jniapp` and its unstripped `libgreeting.so`. Check that the ELF build ID matches the copy in the APK. Start the sample once to load the library. Run the matching `lldb-server` as the app with `run-as`, attach to the sample PID and forward its local abstract socket over ADB. Connect `lldb-dap` with the forwarded `gdb-remote-port` on `127.0.0.1`.
+
+Wait for the adapter's `initialized` event before loading symbols. When Android maps the library directly from the APK, check the mapping's file offset against the library's data offset in the ZIP. For this sample the first executable ELF segment starts at virtual address zero. Use the start of its matching mapping as the slide and run the following commands in the LLDB console with the actual path and address.
+
+```text
+target modules add /path/to/libgreeting.so
+target modules load --file /path/to/libgreeting.so --slide 0xLOAD_ADDRESS
+image lookup -n Java_demo_jniapp_MainActivity_greeting
+```
+
+Set a breakpoint on the `NewStringUTF` call in `greeting.cpp`. Resume execution and open another instance of the activity in the same process. Check the JNI stack frame, inspect the `env` argument, step over the call and disconnect with `terminateDebuggee` set to `false`. Confirm that the original PID is still running and detached, then remove the ADB forward.
+
+## Full toolchain source build
+
+Run these commands from the repository root on a disk-backed volume.
+
+```sh
+sudo apt-get update
+xargs --arg-file=ci/ubuntu-26.04-packages.txt sudo apt-get install --yes --no-install-recommends
+make build
+make verify
+```
+
+`BUILD_JOBS` defaults to four. CMake uses the host C and C++ compilers. You can set `CC` and `CXX` before a clean build to choose them. The verified source archive, source tree and CMake build directory are cached under `out/`.
+
+## Artifact
+
+The build writes `out/dist/aosstudio-llvm-21.1.8-linux-x86_64.tar.gz`. Extract it and add its `bin/` directory to `PATH`. Retain the `lib/` directory with the tools. It contains the native LLVM and Clang libraries, Clang resource headers and the libclang runtime used by bindgen. The first build enables the X86, AArch64, ARM, BPF and RISC-V backends. Linking needs the appropriate system development files or target sysroot. On Ubuntu, the executable tools also use the system zlib and Zstandard runtime libraries.
+
+`make verify` extracts the archive to a different path and checks tool versions, resource headers, target backends and libclang. It compiles and archives a C++ fixture with the packaged tools, links it with LLD and runs the result.
+
+The binary archive preserves LLVM, Clang and LLD license notices under `share/licenses/` and records its source and build host in `aosstudio-build-info.txt`. [LLVM source release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8)
