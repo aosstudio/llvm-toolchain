@@ -2,6 +2,14 @@
 
 The editor tools, debugger and full toolchain use [LLVM 21.1.8](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
 
+## GitHub Actions
+
+**CI** runs `make check` on pull requests, pushes to `main` and manual runs.
+
+Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux host produces both packages. Each macOS or Windows host produces the editor tools. Select Android ABIs separately for `lldb-server`. The full Linux x86-64 toolchain has its own checkbox. Select **Build all supported targets** to build all 17 archives.
+
+Each job uploads its archive before verification. Once every selected job passes, a run on `main` publishes the selected archives to [Nightly](https://github.com/aosstudio/llvm-toolchain/releases/tag/latest). Runs on other branches keep the archives in GitHub Actions.
+
 ## C/C++ editor tools
 
 Use GNU Make, Bash, curl, coreutils, GNU tar, xz and gzip. Linux assembly also needs findmnt and, for musl, patchelf. Set `HOST` to `x86_64-linux-gnu` (default), `aarch64-linux-gnu`, `x86_64-linux-musl` or `aarch64-linux-musl`. All four archives can be assembled on Debian 13. Run verification on the corresponding host with its [runtime dependencies](../README.md).
@@ -15,7 +23,7 @@ For offline builds, run `make fetch-editor` once with network access and then `m
 
 The glibc builds use LLVM's release executables and resource headers. The musl builds use Alpine 3.24 packages from [clang21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/ae31ee6bd9b88ee679224bbb0105585725b33cdc/main/clang21) and [llvm21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/4b9b094db09064adf09759b02ce63d23ab3d8cbb/main/llvm21), pinned separately for [x86-64](../locks/x86_64-linux-musl.sha256) and [ARM64](../locks/aarch64-linux-musl.sha256). The executables use a relative RUNPATH to find the bundled LLVM and Clang shared libraries after extraction.
 
-Dispatch the CI workflow to build and test all eight editor hosts. Each job uploads the archive before verification. The two Windows targets and Apple Silicon use LLVM release archives. Intel macOS builds the tools from the pinned sources with Xcode, CMake and Ninja on Apple Silicon and runs them under Rosetta. The separate Build workflow produces the full Linux toolchain.
+The two Windows targets and Apple Silicon use LLVM release archives. Intel macOS builds the tools from the pinned sources with Xcode, CMake and Ninja on Apple Silicon and runs them under Rosetta.
 
 For the Android check, build the SDK's JNI sample with Gradle in Debug mode for x86-64. Run the check with the same filesystem paths that were visible to Gradle. The compilation database contains absolute paths to the source, build directory and NDK.
 

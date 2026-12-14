@@ -13,7 +13,7 @@ Install the runtime libraries for both editing and debugging.
 ```sh
 extra=
 if [ "$(dpkg --print-architecture)" = amd64 ]; then extra=libipt2; fi
-sudo apt-get install libstdc++6 libcurl4t64 libedit2 libffi8 libncurses6 libz3-4 libzstd1 liblzma5 zlib1g $extra
+sudo apt-get install libstdc++6 libcurl4t64 libedit2 libexpat1 libffi8 libncurses6 libz3-4 libzstd1 liblzma5 zlib1g $extra
 ```
 
 **Alpine 3.24**
