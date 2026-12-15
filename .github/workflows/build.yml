@@ -195,7 +195,7 @@ jobs:
         if: matrix.tool == 'lldb-server'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends llvm-21 clang-tools-21 ninja-build
+          sudo apt-get install -y --no-install-recommends llvm-21 clang-tools-21 ninja-build patch
           name=aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip
           bash scripts/fetch.sh "$name" "https://github.com/aosstudio/ndk/releases/download/latest/$name" \
             b43589b4d9937fe3b425f585865948fca50ec0248d80080b43919f00de1ca61d

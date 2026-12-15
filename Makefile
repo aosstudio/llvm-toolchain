@@ -41,6 +41,9 @@ verify-editor-jni:
 
 ANDROID_ABI ?= x86_64
 LLVM_TREE := $(abspath out/source-$(LLVM_SHA256))
+ifeq ($(ANDROID_ABI),x86)
+LLVM_TREE := $(LLVM_TREE)-$(shell sha256sum patches/android-x86-ptrace.patch | cut -d' ' -f1)
+endif
 export ANDROID_ABI LLVM_TREE
 LLDB_BUILD ?= $(abspath out/lldb/$(HOST)/build)
 SERVER_BUILD ?= $(abspath out/lldb/android-$(ANDROID_ABI)/build)

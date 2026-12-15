@@ -58,7 +58,7 @@ The output is `out/dist/aosstudio-lldb-21.1.8-<host>.tar.gz`. Verification extra
 
 ### Android server
 
-On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils` and extract the [AOSStudio NDK](https://github.com/aosstudio/ndk) revision `28.2.13676358`. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
+On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils patch` and extract the [AOSStudio NDK](https://github.com/aosstudio/ndk) revision `28.2.13676358`. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
 
 ```sh
 make build-android-server ANDROID_ABI=x86_64
