@@ -3,13 +3,12 @@ include locks/llvm.mk
 
 BUILD_JOBS ?= 4
 CLANG_FORMAT ?= clang-format-21
-LLVM_ASSET := aosstudio-llvm-$(LLVM_VERSION)-linux-x86_64.tar.gz
 EDITOR_ASSET := aosstudio-clang-tools-$(LLVM_VERSION)-$(HOST).tar.gz
 
-export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256 LLVM_ASSET
+export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256
 export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
 
-.PHONY: check build verify fetch-editor build-editor package-editor verify-editor verify-editor-jni
+.PHONY: check fetch-editor build-editor package-editor verify-editor verify-editor-jni
 
 check:
 	shellcheck scripts/*.sh
@@ -17,12 +16,6 @@ check:
 	@printf '%s\n' "$$LLVM_COMMIT" | grep -Eq '^[0-9a-f]{40}$$'
 	@printf '%s\n' "$$LLVM_SHA256" | grep -Eq '^[0-9a-f]{64}$$'
 	@awk 'length($$1) != 64 || $$1 ~ /[^0-9a-f]/ || NF != 2 { exit 1 }' locks/*.sha256
-
-build:
-	bash scripts/build-linux.sh "$(BUILD_JOBS)"
-
-verify:
-	bash scripts/verify-linux.sh
 
 fetch-editor: fetch-llvm
 ifneq ($(filter %-linux-musl,$(HOST)),)

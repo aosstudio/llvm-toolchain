@@ -1,9 +1,0 @@
-build-essential
-ca-certificates
-cmake
-curl
-libzstd-dev
-ninja-build
-python3
-xz-utils
-zlib1g-dev

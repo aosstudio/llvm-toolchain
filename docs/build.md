@@ -1,12 +1,12 @@
 # Build and use AOSStudio LLVM Toolchain
 
-The editor tools, debugger and full toolchain use [LLVM 21.1.8](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
+The editor tools and debugger use [LLVM 21.1.8](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
 
 ## GitHub Actions
 
 **CI** runs `make check` on pull requests, pushes to `main` and manual runs.
 
-Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux host produces both packages. Each macOS or Windows host produces the editor tools. Select Android ABIs separately for `lldb-server`. The full Linux x86-64 toolchain has its own checkbox. Select **Build all supported targets** to build all 17 archives.
+Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux host produces both packages. Each macOS or Windows host produces the editor tools. Select Android ABIs separately for `lldb-server`. Select **Build all supported targets** to build all 16 archives.
 
 Each job uploads its archive before verification. Once every selected job passes, a run on `main` publishes the selected archives to [Nightly](https://github.com/aosstudio/llvm-toolchain/releases/tag/latest). Runs on other branches keep the archives in GitHub Actions.
 
@@ -80,24 +80,3 @@ image lookup -n Java_demo_jniapp_MainActivity_greeting
 ```
 
 Set a breakpoint on the `NewStringUTF` call in `greeting.cpp`. Resume execution and open another instance of the activity in the same process. Check the JNI stack frame, inspect the `env` argument, step over the call and disconnect with `terminateDebuggee` set to `false`. Confirm that the original PID is still running and detached, then remove the ADB forward.
-
-## Full toolchain source build
-
-Run these commands from the repository root on a disk-backed volume.
-
-```sh
-sudo apt-get update
-xargs --arg-file=ci/ubuntu-26.04-packages.txt sudo apt-get install --yes --no-install-recommends
-make build
-make verify
-```
-
-`BUILD_JOBS` defaults to four. CMake uses the host C and C++ compilers. You can set `CC` and `CXX` before a clean build to choose them. The verified source archive, source tree and CMake build directory are cached under `out/`.
-
-## Artifact
-
-The build writes `out/dist/aosstudio-llvm-21.1.8-linux-x86_64.tar.gz`. Extract it and add its `bin/` directory to `PATH`. Retain the `lib/` directory with the tools. It contains the native LLVM and Clang libraries, Clang resource headers and the libclang runtime used by bindgen. The first build enables the X86, AArch64, ARM, BPF and RISC-V backends. Linking needs the appropriate system development files or target sysroot. On Ubuntu, the executable tools also use the system zlib and Zstandard runtime libraries.
-
-`make verify` extracts the archive to a different path and checks tool versions, resource headers, target backends and libclang. It compiles and archives a C++ fixture with the packaged tools, links it with LLD and runs the result.
-
-The binary archive preserves LLVM, Clang and LLD license notices under `share/licenses/` and records its source and build host in `aosstudio-build-info.txt`. [LLVM source release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8)
