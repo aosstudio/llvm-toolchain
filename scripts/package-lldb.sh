@@ -9,12 +9,43 @@ stage=$work/package
 licenses=$stage/share/licenses
 mkdir -p "$stage/bin" out/dist
 bash scripts/llvm-notices.sh "$licenses" debugger
+tar_options=()
 
 if [[ $1 == server ]]; then
     asset=$SERVER_ASSET
     install -m 0755 "$SERVER_BUILD/bin/lldb-server" "$stage/bin/"
     "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$stage/bin/lldb-server"
     cp -r "$ANDROID_NDK_HOME/licenses" "$licenses/ndk"
+elif [[ $HOST == *-windows ]]; then
+    asset=$LLDB_ASSET
+    printf '%s  out/%s\n' "$LLDB_PYTHON_SHA256" "$LLDB_PYTHON_BINARY" | sha256sum --check
+    mkdir -p "$stage/lib/clang/${LLVM_VERSION%%.*}"
+    cp -r "$LLDB_BUILD/lib/clang/${LLVM_VERSION%%.*}/include" "$stage/lib/clang/${LLVM_VERSION%%.*}/"
+    cp "$LLDB_BUILD/bin/"{lldb.exe,lldb-dap.exe,lldb-argdumper.exe,liblldb.dll} "$stage/bin/"
+    mkdir -p "$stage/lib/site-packages"
+    cp -r "$LLDB_BUILD/lib/site-packages/lldb" "$stage/lib/site-packages/"
+    for binding in "$stage/lib/site-packages/lldb"/_lldb*.pyd; do
+        test -f "$binding"
+        rm -- "$binding"
+        ln "$stage/bin/liblldb.dll" "$binding"
+    done
+
+    # Keep the DLL imported by liblldb and the matching Python library next to the debugger.
+    # The ._pth file keeps both LLDB and Python independent of the registry and user installs.
+    python_dll=python$LLDB_PYTHON_ABI
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$stage/bin" \
+        --exclude='*.pdb' --exclude='*/__pycache__' --exclude='*/site-packages' \
+        --exclude='*/Lib/test' --exclude='*/Lib/ensurepip' --exclude='*/DLLs/_test*' \
+        --exclude='*/DLLs/_ctypes_test.pyd' --exclude='*/DLLs/_tkinter.pyd' \
+        --exclude='*/DLLs/tcl*.dll' --exclude='*/DLLs/tk*.dll' \
+        python/install/{Lib,DLLs,python.exe,python3.dll,"$python_dll.dll"} \
+        --wildcards --no-wildcards-match-slash 'python/install/vcruntime*.dll'
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=1 -C "$licenses" python/licenses
+    mv "$licenses/licenses" "$licenses/python"
+    printf '%s\n' . Lib DLLs ../lib/site-packages > "$stage/bin/$python_dll._pth"
+    cp "$LLDB_BUILD/bin/"{msvcp140,vcruntime140}*.dll "$stage/bin/"
+    # NTFS and POSIX report different executable bits for PE binaries and extracted headers.
+    tar_options+=(--mode='a=r,u+w,a+X')
 else
     asset=$LLDB_ASSET
     mkdir "$stage/lib"
@@ -70,6 +101,6 @@ else
 fi
 
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
-    -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"
+    "${tar_options[@]}" -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"
 mv -f "$work/$asset" "out/dist/$asset"
 sha256sum "out/dist/$asset"

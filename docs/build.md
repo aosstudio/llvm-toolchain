@@ -6,7 +6,7 @@ The editor tools and debugger use [LLVM 21.1.8](https://github.com/llvm/llvm-pro
 
 **CI** runs `make check` on pull requests, pushes to `main` and manual runs.
 
-Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux host produces both packages. Each macOS or Windows host produces the editor tools. Select Android ABIs separately for `lldb-server`. Select **Build all supported targets** to build all 16 archives.
+Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux or Windows host produces both packages. Each macOS host produces the editor tools. Select Android ABIs separately for `lldb-server`. Select **Build all supported targets** to build all 18 archives.
 
 Each job uploads its archive before verification. Once every selected job passes, a run on `main` publishes the selected archives to [Nightly](https://github.com/aosstudio/llvm-toolchain/releases/tag/latest). Runs on other branches keep the archives in GitHub Actions.
 
@@ -35,7 +35,7 @@ This checks formatting and parses the JNI source with the packaged clangd. It re
 
 ## LLDB and Android debugging
 
-Use the same four Linux host names as the editor packages. Install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and patchelf. Build on disk and leave the output directory in place to reuse the verified LLVM sources.
+Build on disk and leave the output directory in place to reuse the verified LLVM sources. On Linux, install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and patchelf.
 
 For glibc, use Debian 13 with `dpkg-deb`. The [x86-64](../locks/lldb-x86_64-linux-gnu.sha256) and [ARM64](../locks/lldb-aarch64-linux-gnu.sha256) locks cover Debian's LLVM 21 backport, CPython 3.13 and libxml2. Both architectures can be packaged on one machine. Run verification on the matching host.
 
@@ -55,6 +55,19 @@ make verify-lldb HOST="$(uname -m)-linux-musl"
 ```
 
 The output is `out/dist/aosstudio-lldb-21.1.8-<host>.tar.gz`. Verification extracts the package to a new path, checks the debugger and adapter versions and resolves a breakpoint in a C++ program with debug information.
+
+### Windows debugger
+
+Install Visual Studio 2026 C++ Build Tools with Windows SDK 10.0.26100.0, CMake and Ninja. In an MSYS2 shell with GNU Make, curl, GNU tar, xz, zstd, gzip and coreutils, use the triplet for the machine running the debugger.
+
+```sh
+make build-lldb HOST=x86_64-windows
+make verify-lldb HOST=x86_64-windows
+```
+
+Use `HOST=aarch64-windows` for ARM64. The locked clang-cl 23.1.7 compiles LLDB 21.1.8 against the shared Visual C++ runtime and CPython 3.11. The extracted debugger loads the bundled [CPython runtime](https://docs.astral.sh/python-build-standalone/) and LLDB bindings from its own directory.
+
+The Windows verification checks native PE machine types, starts the DAP adapter over stdio, loads the bundled Python bindings and resolves a source breakpoint in an Android ELF object.
 
 ### Android server
 

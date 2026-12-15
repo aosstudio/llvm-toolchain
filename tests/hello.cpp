@@ -1,3 +1,4 @@
-#include <cstdio>
-
-int main() { return std::puts("Hello from LLVM") < 0; }
+int main() {
+  volatile int value = 41;
+  return value == 41 ? 0 : 1;
+}
