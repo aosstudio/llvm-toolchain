@@ -7,6 +7,9 @@ EDITOR_ASSET := aosstudio-clang-tools-$(LLVM_VERSION)-$(HOST).tar.gz
 
 export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256
 export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
+export LLDB_PYTHON_ABI LLDB_PYTHON_BINARY LLDB_PYTHON_SHA256
+export LLDB_BOOTSTRAP LLDB_BOOTSTRAP_VERSION LLDB_BOOTSTRAP_SHA256
+export SWIG_BINARY SWIG_SHA256
 
 .PHONY: check fetch-editor build-editor package-editor verify-editor verify-editor-jni
 
@@ -45,7 +48,11 @@ ifeq ($(ANDROID_ABI),x86)
 LLVM_TREE := $(LLVM_TREE)-$(shell sha256sum patches/android-x86-ptrace.patch | cut -d' ' -f1)
 endif
 export ANDROID_ABI LLVM_TREE
+ifneq ($(filter %-windows,$(HOST)),)
+LLDB_BUILD ?= $(abspath out/wlldb-$(firstword $(subst -, ,$(HOST))))
+else
 LLDB_BUILD ?= $(abspath out/lldb/$(HOST)/build)
+endif
 SERVER_BUILD ?= $(abspath out/lldb/android-$(ANDROID_ABI)/build)
 LLDB_ASSET := aosstudio-lldb-$(LLVM_VERSION)-$(HOST).tar.gz
 SERVER_ASSET := aosstudio-lldb-server-$(LLVM_VERSION)-android-$(ANDROID_ABI).tar.gz
@@ -57,7 +64,11 @@ fetch-llvm:
 	bash scripts/fetch.sh "$(LLVM_SOURCE)" "$(LLVM_SOURCE_URL)" "$(LLVM_SHA256)"
 
 fetch-lldb: fetch-llvm
-ifeq ($(filter %-linux-gnu,$(HOST)),)
+ifneq ($(filter %-windows,$(HOST)),)
+	bash scripts/fetch.sh "$(LLDB_BOOTSTRAP)" "$(LLDB_BOOTSTRAP_URL)" "$(LLDB_BOOTSTRAP_SHA256)"
+	bash scripts/fetch.sh "$(LLDB_PYTHON_BINARY)" "$(LLDB_PYTHON_URL)" "$(LLDB_PYTHON_SHA256)"
+	bash scripts/fetch.sh "$(SWIG_BINARY)" "$(SWIG_URL)" "$(SWIG_SHA256)"
+else ifeq ($(filter %-linux-gnu,$(HOST)),)
 	@test "$(HOST)" = x86_64-linux-musl || test "$(HOST)" = aarch64-linux-musl
 else
 	mkdir -p "out/lldb/$(HOST)"
@@ -72,7 +83,9 @@ else
 endif
 
 build-lldb: fetch-lldb
-ifneq ($(filter %-linux-musl,$(HOST)),)
+ifneq ($(filter %-windows,$(HOST)),)
+	powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/build-lldb-windows.ps1 -BuildDirectory "$$(cygpath -am "$$LLDB_BUILD")"
+else ifneq ($(filter %-linux-musl,$(HOST)),)
 	bash scripts/extract-llvm.sh
 	bash scripts/build-lldb-musl.sh
 endif
