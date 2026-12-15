@@ -1,0 +1,16 @@
+Subject: [PATCH] LLDB: Include the Android x86 ptrace definitions after LLVM headers
+
+On i686, asm/ptrace-abi.h defines SS as a macro. Parse the demangler's
+SS parameter before including that header.
+https://github.com/llvm/llvm-project/issues/217413
+
+--- a/lldb/source/Plugins/Process/Linux/NativeProcessLinux.cpp
++++ b/lldb/source/Plugins/Process/Linux/NativeProcessLinux.cpp
+@@ -34,3 +34,2 @@
+ #include "lldb/Host/linux/Host.h"
+-#include "lldb/Host/linux/Ptrace.h"
+ #include "lldb/Host/linux/Uio.h"
+@@ -52,2 +51,3 @@
++#include "lldb/Host/linux/Ptrace.h"
+ #include <linux/unistd.h>
+ #include <sys/socket.h>
