@@ -7,6 +7,7 @@ EDITOR_ASSET := aosstudio-clang-tools-$(LLVM_VERSION)-$(HOST).tar.gz
 
 export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256
 export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
+export MACOS_SDK
 export LLDB_PYTHON_ABI LLDB_PYTHON_BINARY LLDB_PYTHON_SHA256
 export LLDB_PYTHON_MINOR
 export LLDB_BOOTSTRAP LLDB_BOOTSTRAP_VERSION LLDB_BOOTSTRAP_SHA256
@@ -60,6 +61,18 @@ SERVER_ASSET := aosstudio-lldb-server-$(LLVM_VERSION)-android-$(ANDROID_ABI).tar
 export LLDB_BUILD SERVER_BUILD LLDB_ASSET SERVER_ASSET BUILD_JOBS
 
 .PHONY: fetch-llvm fetch-lldb build-lldb package-lldb build-android-server package-android-server verify-lldb
+
+ifneq ($(filter %-macos,$(HOST)),)
+.PHONY: check-macos-toolchain
+build-lldb package-lldb: check-macos-toolchain
+
+check-macos-toolchain:
+	@actual=$$(xcodebuild -version) && \
+	    test "$$actual" = "$$(printf 'Xcode %s\nBuild version %s' '$(MACOS_XCODE_VERSION)' '$(MACOS_XCODE_BUILD)')" || \
+	    { printf 'Select Xcode %s (%s), got:\n%s\n' '$(MACOS_XCODE_VERSION)' '$(MACOS_XCODE_BUILD)' "$$actual" >&2; exit 1; }
+	@test "$$(xcrun --sdk $(MACOS_SDK) --show-sdk-build-version)" = '$(MACOS_SDK_BUILD)' || \
+	    { printf 'Expected SDK %s (%s)\n' '$(MACOS_SDK)' '$(MACOS_SDK_BUILD)' >&2; exit 1; }
+endif
 
 fetch-llvm:
 	bash scripts/fetch.sh "$(LLVM_SOURCE)" "$(LLVM_SOURCE_URL)" "$(LLVM_SHA256)"

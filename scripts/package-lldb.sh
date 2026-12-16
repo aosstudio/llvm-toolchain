@@ -64,7 +64,7 @@ elif [[ $HOST == *-macos ]]; then
     python_library=$stage/python/lib/lib$python.dylib
     printf '%s\n' 'int Py_BytesMain(int argc, char **argv);' \
         'int main(int argc, char **argv) { return Py_BytesMain(argc, argv); }' |
-        xcrun clang -arch "$(lipo -archs "$python_library")" -mmacosx-version-min=12.0 \
+        xcrun --sdk "$MACOS_SDK" clang -arch "$(lipo -archs "$python_library")" -mmacosx-version-min=12.0 \
             -Wl,-rpath,@loader_path/../lib -x c - -x none "$python_library" -o "$stage/python/bin/$python"
     mkdir "$licenses/python"
     tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$licenses/python" python/licenses

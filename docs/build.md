@@ -71,7 +71,7 @@ The Windows verification checks native PE machine types, starts the DAP adapter 
 
 ### macOS debugger
 
-Install Xcode, CMake, Ninja, SWIG 4, GNU tar, coreutils and zstd. Put the GNU tar and coreutils `gnubin` directories on `PATH`. The debugger targets macOS 12 or newer and includes the locked CPython 3.11 runtime and LLDB bindings. The standalone Python executable and LLDB use the same shared Python library. The archive does not include Apple's `debugserver`.
+Use Xcode 27.2 (27B52) with the macOS 27.2 SDK (26B118), CMake, Ninja, SWIG 4, GNU tar, coreutils and zstd. Select that Xcode with `DEVELOPER_DIR` if it is not your system default. Put the GNU tar and coreutils `gnubin` directories on `PATH`. The debugger targets macOS 12 or newer and includes the locked CPython 3.11 runtime and LLDB bindings. The standalone Python executable and LLDB use the same shared Python library. The archive does not include Apple's `debugserver`.
 
 ```sh
 make build-lldb HOST=aarch64-macos

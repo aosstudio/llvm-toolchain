@@ -159,6 +159,8 @@ jobs:
 
       - name: Package macOS tools
         if: runner.os == 'macOS'
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
         run: |
           brew install gnu-tar coreutils
           PATH="$(brew --prefix gnu-tar)/libexec/gnubin:$(brew --prefix coreutils)/libexec/gnubin:$PATH"
@@ -236,6 +238,8 @@ jobs:
 
       - name: Verify macOS archive
         if: runner.os == 'macOS'
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
         run: |
           case "$TOOL" in
             clang-tools) make verify-editor HOST="$TARGET" ;;
