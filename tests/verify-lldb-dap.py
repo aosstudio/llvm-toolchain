@@ -1,4 +1,4 @@
-"""Verify that an IDE can start and stop the native Windows LLDB adapter."""
+"""Verify that an IDE can start and stop the packaged LLDB adapter."""
 
 import asyncio
 import json
@@ -69,25 +69,27 @@ async def check_adapter(executable: Path) -> None:
 
 
 def main(directory: Path, host: str) -> None:
-    # Windows on ARM can also run x64 executables, so execution alone is insufficient.
-    machine = {"aarch64-windows": 0xAA64, "x86_64-windows": 0x8664}[host]
-    for name in ("lldb.exe", "lldb-dap.exe", "lldb-argdumper.exe", "liblldb.dll"):
-        with (directory / name).open("rb") as binary:
-            assert binary.read(2) == b"MZ", name
-            binary.seek(0x3C)
-            (pe_offset,) = unpack("<I", binary.read(4))
-            binary.seek(pe_offset)
-            assert binary.read(6) == b"PE\0\0" + machine.to_bytes(2, "little"), name
+    suffix = ".exe" if host.endswith("-windows") else ""
+    if suffix:
+        # Windows on ARM can also run x64 executables, so execution alone is insufficient.
+        machine = {"aarch64-windows": 0xAA64, "x86_64-windows": 0x8664}[host]
+        for name in ("lldb.exe", "lldb-dap.exe", "lldb-argdumper.exe", "liblldb.dll"):
+            with (directory / name).open("rb") as binary:
+                assert binary.read(2) == b"MZ", name
+                binary.seek(0x3C)
+                (pe_offset,) = unpack("<I", binary.read(4))
+                binary.seek(pe_offset)
+                assert binary.read(6) == b"PE\0\0" + machine.to_bytes(2, "little"), name
 
     arguments = ["two words", 'embedded "quotes"']
     dumped = subprocess.run(
-        [directory / "lldb-argdumper.exe", *arguments],
+        [directory / f"lldb-argdumper{suffix}", *arguments],
         check=True,
         capture_output=True,
         timeout=10,
     )
     assert json.loads(dumped.stdout) == {"arguments": arguments}
-    asyncio.run(asyncio.wait_for(check_adapter(directory / "lldb-dap.exe"), 30))
+    asyncio.run(asyncio.wait_for(check_adapter(directory / f"lldb-dap{suffix}"), 30))
     print(f"LLDB DAP initialize and disconnect passed on {host}")
 
 

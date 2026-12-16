@@ -8,51 +8,51 @@ on:
         type: boolean
         default: false
       x86_64-linux-gnu:
-        description: Linux x86-64 with glibc (editor tools and LLDB)
+        description: Linux x86-64 with glibc
         type: boolean
         default: true
       x86_64-linux-musl:
-        description: Linux x86-64 with musl (editor tools and LLDB)
+        description: Linux x86-64 with musl
         type: boolean
         default: false
       aarch64-linux-gnu:
-        description: Linux ARM64 with glibc (editor tools and LLDB)
+        description: Linux ARM64 with glibc
         type: boolean
         default: false
       aarch64-linux-musl:
-        description: Linux ARM64 with musl (editor tools and LLDB)
+        description: Linux ARM64 with musl
         type: boolean
         default: false
       aarch64-macos:
-        description: macOS ARM64 (editor tools)
+        description: macOS ARM64
         type: boolean
         default: false
       x86_64-macos:
-        description: macOS x86-64 (editor tools)
+        description: macOS x86-64
         type: boolean
         default: false
       x86_64-windows:
-        description: Windows x64 (editor tools and LLDB)
+        description: Windows x64
         type: boolean
         default: false
       aarch64-windows:
-        description: Windows ARM64 (editor tools and LLDB)
+        description: Windows ARM64
         type: boolean
         default: false
       android-x86_64:
-        description: Android x86_64 (lldb-server)
+        description: Android x86_64
         type: boolean
         default: false
       android-arm64-v8a:
-        description: Android arm64-v8a (lldb-server)
+        description: Android arm64-v8a
         type: boolean
         default: false
       android-x86:
-        description: Android x86 (lldb-server)
+        description: Android x86
         type: boolean
         default: false
       android-armeabi-v7a:
-        description: Android armeabi-v7a (lldb-server)
+        description: Android armeabi-v7a
         type: boolean
         default: false
 
@@ -109,8 +109,8 @@ jobs:
               "debian": "debian@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b",
               "alpine": "alpine@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29"
             },
-            "x86_64-macos": {"tools": ["clang-tools"], "runner": "xcode-27"},
-            "aarch64-macos": {"tools": ["clang-tools"], "runner": "xcode-27"},
+            "x86_64-macos": {"tools": ["clang-tools", "lldb"], "runner": "xcode-27"},
+            "aarch64-macos": {"tools": ["clang-tools", "lldb"], "runner": "xcode-27"},
             "x86_64-windows": {"tools": ["clang-tools", "lldb"], "runner": "windows-2025-vs2026"},
             "aarch64-windows": {"tools": ["clang-tools", "lldb"], "runner": "windows-11-vs2026-arm"},
             "android-x86_64": {"tools": ["lldb-server"], "runner": "ubuntu-26.04"},
@@ -158,12 +158,21 @@ jobs:
           '
 
       - name: Package macOS tools
-        if: matrix.tool == 'clang-tools' && runner.os == 'macOS'
+        if: runner.os == 'macOS'
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
         run: |
           brew install gnu-tar coreutils
           PATH="$(brew --prefix gnu-tar)/libexec/gnubin:$(brew --prefix coreutils)/libexec/gnubin:$PATH"
           export PATH
-          make build-editor HOST="$TARGET"
+          case "$TOOL" in
+            clang-tools) make build-editor HOST="$TARGET" ;;
+            lldb)
+              brew install swig zstd
+              make build-lldb HOST="$TARGET"
+              ;;
+            *) exit 1 ;;
+          esac
 
       - name: Package Windows tools
         if: runner.os == 'Windows'
@@ -228,8 +237,15 @@ jobs:
           '
 
       - name: Verify macOS archive
-        if: matrix.tool == 'clang-tools' && runner.os == 'macOS'
-        run: make verify-editor HOST="$TARGET"
+        if: runner.os == 'macOS'
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+        run: |
+          case "$TOOL" in
+            clang-tools) make verify-editor HOST="$TARGET" ;;
+            lldb) make verify-lldb HOST="$TARGET" ;;
+            *) exit 1 ;;
+          esac
 
       - name: Verify Windows archive
         if: runner.os == 'Windows'

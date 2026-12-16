@@ -1,6 +1,6 @@
 # AOSStudio LLVM Toolchain
 
-This repository packages LLVM 21.1.8 tools for AOSStudio, including clangd and clang-format for C/C++ editing and LLDB for Android native debugging. Both packages support Linux x86-64 and ARM64 with glibc or musl, and Windows x64 and ARM64.
+This repository packages LLVM 21.1.8 tools for AOSStudio, including clangd and clang-format for C/C++ editing and LLDB for Android native debugging. Both packages support x86-64 and ARM64 on Linux (glibc or musl), Windows and macOS.
 
 For native debugging, use a debuggable app on Android 9 or newer. Keep the matching unstripped libraries so LLDB can show source locations and local variables.
 

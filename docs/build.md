@@ -6,7 +6,7 @@ The editor tools and debugger use [LLVM 21.1.8](https://github.com/llvm/llvm-pro
 
 **CI** runs `make check` on pull requests, pushes to `main` and manual runs.
 
-Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each Linux or Windows host produces both packages. Each macOS host produces the editor tools. Select Android ABIs separately for `lldb-server`. Select **Build all supported targets** to build all 18 archives.
+Run **Build** manually to select targets. The default selection builds the editor tools and LLDB for Linux x86-64 with glibc. Each desktop host produces both packages. Select Android ABIs separately for `lldb-server`. Select **Build all supported targets** to build all 20 archives.
 
 Each job uploads its archive before verification. Once every selected job passes, a run on `main` publishes the selected archives to [Nightly](https://github.com/aosstudio/llvm-toolchain/releases/tag/latest). Runs on other branches keep the archives in GitHub Actions.
 
@@ -68,6 +68,17 @@ make verify-lldb HOST=x86_64-windows
 Use `HOST=aarch64-windows` for ARM64. The locked clang-cl 23.1.7 compiles LLDB 21.1.8 against the shared Visual C++ runtime and CPython 3.11. The extracted debugger loads the bundled [CPython runtime](https://docs.astral.sh/python-build-standalone/) and LLDB bindings from its own directory.
 
 The Windows verification checks native PE machine types, starts the DAP adapter over stdio, loads the bundled Python bindings and resolves a source breakpoint in an Android ELF object.
+
+### macOS debugger
+
+Use Xcode 27.2 (27B52) with the macOS 27.2 SDK (26B118), CMake, Ninja, SWIG 4, GNU tar, coreutils and zstd. Select that Xcode with `DEVELOPER_DIR` if it is not your system default. Put the GNU tar and coreutils `gnubin` directories on `PATH`. The debugger targets macOS 12 or newer and includes the locked CPython 3.11 runtime and LLDB bindings. The standalone Python executable and LLDB use the same shared Python library. The archive does not include Apple's `debugserver`.
+
+```sh
+make build-lldb HOST=aarch64-macos
+make verify-lldb HOST=aarch64-macos
+```
+
+Use `HOST=x86_64-macos` for Intel. When building or verifying the Intel package on Apple Silicon, Rosetta must already be installed. Verification checks the Mach-O architecture and code signatures, starts the DAP adapter over stdio, imports the relocated bindings from both LLDB and standalone Python, and resolves a source breakpoint in an Android ELF object.
 
 ### Android server
 
