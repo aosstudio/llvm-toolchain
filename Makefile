@@ -8,6 +8,7 @@ EDITOR_ASSET := aosstudio-clang-tools-$(LLVM_VERSION)-$(HOST).tar.gz
 export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256
 export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
 export LLDB_PYTHON_ABI LLDB_PYTHON_BINARY LLDB_PYTHON_SHA256
+export LLDB_PYTHON_MINOR
 export LLDB_BOOTSTRAP LLDB_BOOTSTRAP_VERSION LLDB_BOOTSTRAP_SHA256
 export SWIG_BINARY SWIG_SHA256
 
@@ -64,7 +65,9 @@ fetch-llvm:
 	bash scripts/fetch.sh "$(LLVM_SOURCE)" "$(LLVM_SOURCE_URL)" "$(LLVM_SHA256)"
 
 fetch-lldb: fetch-llvm
-ifneq ($(filter %-windows,$(HOST)),)
+ifneq ($(filter %-macos,$(HOST)),)
+	bash scripts/fetch.sh "$(LLDB_PYTHON_BINARY)" "$(LLDB_PYTHON_URL)" "$(LLDB_PYTHON_SHA256)"
+else ifneq ($(filter %-windows,$(HOST)),)
 	bash scripts/fetch.sh "$(LLDB_BOOTSTRAP)" "$(LLDB_BOOTSTRAP_URL)" "$(LLDB_BOOTSTRAP_SHA256)"
 	bash scripts/fetch.sh "$(LLDB_PYTHON_BINARY)" "$(LLDB_PYTHON_URL)" "$(LLDB_PYTHON_SHA256)"
 	bash scripts/fetch.sh "$(SWIG_BINARY)" "$(SWIG_URL)" "$(SWIG_SHA256)"
@@ -83,7 +86,9 @@ else
 endif
 
 build-lldb: fetch-lldb
-ifneq ($(filter %-windows,$(HOST)),)
+ifneq ($(filter %-macos,$(HOST)),)
+	bash scripts/build-lldb-macos.sh
+else ifneq ($(filter %-windows,$(HOST)),)
 	powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/build-lldb-windows.ps1 -BuildDirectory "$$(cygpath -am "$$LLDB_BUILD")"
 else ifneq ($(filter %-linux-musl,$(HOST)),)
 	bash scripts/extract-llvm.sh

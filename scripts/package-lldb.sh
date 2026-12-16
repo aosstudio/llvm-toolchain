@@ -9,7 +9,7 @@ stage=$work/package
 licenses=$stage/share/licenses
 mkdir -p "$stage/bin" out/dist
 bash scripts/llvm-notices.sh "$licenses" debugger
-tar_options=()
+tar_options=(--sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu)
 
 if [[ $1 == server ]]; then
     asset=$SERVER_ASSET
@@ -46,6 +46,34 @@ elif [[ $HOST == *-windows ]]; then
     cp "$LLDB_BUILD/bin/"{msvcp140,vcruntime140}*.dll "$stage/bin/"
     # NTFS and POSIX report different executable bits for PE binaries and extracted headers.
     tar_options+=(--mode='a=r,u+w,a+X')
+elif [[ $HOST == *-macos ]]; then
+    asset=$LLDB_ASSET
+    printf '%s  out/%s\n' "$LLDB_PYTHON_SHA256" "$LLDB_PYTHON_BINARY" | sha256sum --check
+    for component in lldb lldb-dap lldb-argdumper liblldb lldb-python-scripts; do
+        cmake --install "$LLDB_BUILD" --prefix "$PWD/$stage" --component "$component"
+    done
+    mkdir -p "$stage/lib/clang/${LLVM_VERSION%%.*}" "$stage/python/bin"
+    cp -R "$LLDB_BUILD/lib/clang/${LLVM_VERSION%%.*}/include" "$stage/lib/clang/${LLVM_VERSION%%.*}/"
+    python=python$LLDB_PYTHON_MINOR
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$stage/python" \
+        --exclude='*/__pycache__' --exclude='*/site-packages' --exclude='*/config-*' \
+        --exclude="*/$python/test" --exclude="*/$python/ensurepip" \
+        --exclude='*/lib-dynload/_test*' --exclude='*/lib-dynload/_ctypes_test*' \
+        --exclude='*/lib-dynload/_tkinter*' \
+        "python/install/lib/lib$python.dylib" "python/install/lib/$python"
+    python_library=$stage/python/lib/lib$python.dylib
+    printf '%s\n' 'int Py_BytesMain(int argc, char **argv);' \
+        'int main(int argc, char **argv) { return Py_BytesMain(argc, argv); }' |
+        xcrun clang -arch "$(lipo -archs "$python_library")" -mmacosx-version-min=12.0 \
+            -Wl,-rpath,@loader_path/../lib -x c - -x none "$python_library" -o "$stage/python/bin/$python"
+    mkdir "$licenses/python"
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$licenses/python" python/licenses
+    for binary in "$stage/bin/"{lldb,lldb-dap,lldb-argdumper} "$stage/lib/"liblldb*.dylib \
+        "$stage/python/bin/$python" "$python_library"; do
+        if [[ ! -L $binary ]]; then
+            codesign --force --sign - --timestamp=none "$binary"
+        fi
+    done
 else
     asset=$LLDB_ASSET
     mkdir "$stage/lib"
@@ -100,7 +128,6 @@ else
     printf '%s\n' 'AOSStudio set relative library search paths and relocated the LLDB tools and their LLVM dependencies.' > "$licenses/NOTICE"
 fi
 
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
-    "${tar_options[@]}" -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"
+tar "${tar_options[@]}" -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"
 mv -f "$work/$asset" "out/dist/$asset"
 sha256sum "out/dist/$asset"
