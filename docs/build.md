@@ -23,7 +23,7 @@ For offline builds, run `make fetch-editor` once with network access and then `m
 
 The glibc builds use LLVM's release executables and resource headers. The musl builds use Alpine 3.24 packages from [clang21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/ae31ee6bd9b88ee679224bbb0105585725b33cdc/main/clang21) and [llvm21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/4b9b094db09064adf09759b02ce63d23ab3d8cbb/main/llvm21), pinned separately for [x86-64](../locks/x86_64-linux-musl.sha256) and [ARM64](../locks/aarch64-linux-musl.sha256). The executables use a relative RUNPATH to find the bundled LLVM and Clang shared libraries after extraction.
 
-The two Windows targets and Apple Silicon use LLVM release archives. Intel macOS builds the tools from the pinned sources with Xcode, CMake and Ninja on Apple Silicon and runs them under Rosetta.
+The two Windows targets use LLVM release archives. Both macOS targets build from the pinned sources on Apple Silicon with the same Xcode and SDK as LLDB, CMake and Ninja. Intel verification runs under Rosetta. Verification checks that each editor executable and the LLDB and Python binaries match the requested architecture, have valid signatures and require at most macOS 12.0.
 
 For the Android check, build the SDK's JNI sample with Gradle in Debug mode for x86-64. Run the check with the same filesystem paths that were visible to Gradle. The compilation database contains absolute paths to the source, build directory and NDK.
 

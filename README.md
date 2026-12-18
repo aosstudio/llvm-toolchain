@@ -2,7 +2,7 @@
 
 This repository packages LLVM 21.1.8 tools for AOSStudio, including clangd and clang-format for C/C++ editing and LLDB for Android native debugging. Both packages support x86-64 and ARM64 on Linux (glibc or musl), Windows and macOS.
 
-For native debugging, use a debuggable app on Android 9 or newer. Keep the matching unstripped libraries so LLDB can show source locations and local variables.
+The macOS packages require macOS 12 or later. For native debugging, use a debuggable app on Android 9 or newer. Keep the matching unstripped libraries so LLDB can show source locations and local variables.
 
 ## Linux runtime dependencies
 

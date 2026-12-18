@@ -11,13 +11,8 @@ case $HOST in
     *-windows) suffix=.exe; python=$work/bin/python.exe ;;
     *-macos)
         python=$work/python/bin/python$LLDB_PYTHON_MINOR
-        arch=${HOST%%-*}
-        [[ $arch != aarch64 ]] || arch=arm64
-        for binary in "$work/bin/"{lldb,lldb-dap,lldb-argdumper} "$work/lib/liblldb.dylib" \
-            "$python" "$work/python/lib/libpython$LLDB_PYTHON_MINOR.dylib"; do
-            [[ $(lipo -archs "$binary") == "$arch" ]]
-            codesign --verify "$binary"
-        done
+        bash scripts/verify-macos.sh "$work/bin/"{lldb,lldb-dap,lldb-argdumper} "$work/lib/liblldb.dylib" \
+            "$python" "$work/python/lib/libpython$LLDB_PYTHON_MINOR.dylib"
         ;;
 esac
 if [[ -n $python ]]; then

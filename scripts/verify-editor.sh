@@ -9,6 +9,9 @@ case "$HOST" in
     *-windows) suffix=.exe ;;
     *) suffix= ;;
 esac
+if [[ $HOST == *-macos ]]; then
+    bash scripts/verify-macos.sh "$work/bin/clangd" "$work/bin/clang-format"
+fi
 for tool in clangd clang-format; do
     version=$("$work/bin/$tool$suffix" --version)
     printf '%s\n' "$version"
