@@ -7,7 +7,7 @@ EDITOR_ASSET := aosstudio-clang-tools-$(LLVM_VERSION)-$(HOST).tar.gz
 
 export LLVM_VERSION LLVM_COMMIT LLVM_SOURCE LLVM_SOURCE_URL LLVM_SHA256
 export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
-export MACOS_SDK
+export MACOS_SDK MACOS_DEPLOYMENT_TARGET
 export LLDB_PYTHON_ABI LLDB_PYTHON_BINARY LLDB_PYTHON_SHA256
 export LLDB_PYTHON_MINOR
 export LLDB_BOOTSTRAP LLDB_BOOTSTRAP_VERSION LLDB_BOOTSTRAP_SHA256
@@ -64,7 +64,7 @@ export LLDB_BUILD SERVER_BUILD LLDB_ASSET SERVER_ASSET BUILD_JOBS
 
 ifneq ($(filter %-macos,$(HOST)),)
 .PHONY: check-macos-toolchain
-build-lldb package-lldb: check-macos-toolchain
+build-editor package-editor build-lldb package-lldb: check-macos-toolchain
 
 check-macos-toolchain:
 	@actual=$$(xcodebuild -version) && \

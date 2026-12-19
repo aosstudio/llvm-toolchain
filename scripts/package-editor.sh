@@ -15,15 +15,17 @@ licenses="$stage/share/licenses"
 mkdir -p "$licenses" out/dist
 source=${LLVM_SOURCE%.tar.xz}
 export XZ_OPT=-T4
-if [[ $HOST == x86_64-macos ]]; then
-    # LLVM 21.1.8 publishes only Apple Silicon binaries for macOS.
+if [[ $HOST == *-macos ]]; then
+    # The upstream Apple Silicon binaries require macOS 14.
+    arch=${HOST%%-*}
+    [[ $arch != aarch64 ]] || arch=arm64
     export TMPDIR="$PWD/$work/tmp"
     mkdir "$TMPDIR"
     tar -xJf "out/$LLVM_SOURCE" -C "$work" "$source"/{llvm,clang,clang-tools-extra,cmake,third-party}
     cmake -G Ninja -S "$work/$source/llvm" -B "$work/build" \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_SYSTEM_NAME=Darwin \
-        -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DLLVM_HOST_TRIPLE=x86_64-apple-darwin \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_APPLE_SILICON_PROCESSOR="$arch" \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_DEPLOYMENT_TARGET" -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$MACOS_SDK" --show-sdk-path)" \
+        -DLLVM_HOST_TRIPLE="${HOST%%-*}-apple-darwin" \
         -DLLVM_ENABLE_PROJECTS='clang;clang-tools-extra' -DLLVM_TARGETS_TO_BUILD='AArch64;ARM;RISCV;X86' \
         -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF \
         -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF \
