@@ -10,6 +10,8 @@ Run **Build** manually to select targets. The default selection builds the edito
 
 Each job uploads its archive before verification. Once every selected job passes, a run on `main` publishes the selected archives to [Nightly](https://github.com/aosstudio/llvm-toolchain/releases/tag/latest). Runs on other branches keep the archives in GitHub Actions.
 
+Run **Release** on `main` with a positive `build_revision`, starting at `1`. It reads the LLVM version from the source lock and checks all 20 Nightly archives from the same matrix as **Build**. The tag `v<LLVM version>-<build revision>` contains clang-tools and LLDB for eight desktop hosts and lldb-server for four Android ABIs. Release copies the verified archives without rebuilding. Repeating a release keeps matching files intact. Use a new revision if any published archive has changed.
+
 ## C/C++ editor tools
 
 Use GNU Make, Bash, curl, coreutils, GNU tar, xz and gzip. Linux assembly also needs findmnt and, for musl, patchelf. Set `HOST` to `x86_64-linux-gnu` (default), `aarch64-linux-gnu`, `x86_64-linux-musl` or `aarch64-linux-musl`. All four archives can be assembled on Debian 13. Run verification on the corresponding host with its [runtime dependencies](../README.md).
@@ -82,7 +84,7 @@ Use `HOST=x86_64-macos` for Intel. When building or verifying the Intel package 
 
 ### Android server
 
-On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils patch` and extract the [AOSStudio NDK](https://github.com/aosstudio/ndk) revision `28.2.13676358`. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
+On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils patch` and extract [AOSStudio NDK r28c](https://github.com/aosstudio/ndk/releases/tag/v28.2.13676358-1) for Linux x86-64 with glibc. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
 
 ```sh
 make build-android-server ANDROID_ABI=x86_64

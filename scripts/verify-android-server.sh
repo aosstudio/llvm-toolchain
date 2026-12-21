@@ -15,6 +15,7 @@ server="$work/bin/lldb-server"
 test -x "$server"
 test -s "$work/share/licenses/lldb/LICENSE.TXT"
 test -s "$work/share/licenses/ndk/libcxx.txt"
+test -s "$work/share/licenses/ndk/clang-runtimes.txt"
 readelf -h "$server" | grep -E "Machine: +$machine$"
 readelf -l "$server" | grep -E 'Requesting program interpreter: /system/bin/linker(64)?\]'
 readelf -d "$server" | awk '/NEEDED/ {print; if ($NF !~ /^\[lib(c|m|dl|log|z)\.so\]$/) exit 1}'

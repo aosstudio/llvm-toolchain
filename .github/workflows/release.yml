@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_revision:
+        description: AOSStudio build revision for the locked LLVM version
+        required: true
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: llvm-nightly
+    steps:
+      - name: Validate release revision
+        env:
+          BUILD_REVISION: ${{ inputs.build_revision }}
+        run: '[[ "$BUILD_REVISION" =~ ^[1-9][0-9]*$ ]]'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select all LLVM targets
+        id: select
+        env:
+          DISPATCH_INPUTS: '{"all":true}'
+        run: bash scripts/targets.sh
+
+      - name: Check Nightly archives
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGETS: ${{ steps.select.outputs.targets }}
+          VERSION: ${{ steps.select.outputs.version }}
+        run: |
+          mkdir -p out/dist
+          records=$(jq -er '.[] | [.tool, .target, .asset] | @tsv' <<< "$TARGETS")
+          while IFS=$'\t' read -r tool target name; do
+            echo "Checking $name"
+            gh release download latest --pattern "$name" --dir out/dist
+            suffix=
+            if [[ $target == *-windows ]]; then suffix=.exe; fi
+            case $tool in
+              clang-tools)
+                files=("bin/clangd$suffix" "bin/clang-format$suffix" share/licenses/clang-tools-extra/LICENSE.TXT)
+                ;;
+              lldb)
+                files=("bin/lldb$suffix" "bin/lldb-dap$suffix" share/licenses/lldb/LICENSE.TXT share/licenses/lldb/tools/lldb-dap/LICENSE.TXT)
+                if [[ $target == *-macos || $target == *-windows ]]; then
+                  files+=(share/licenses/python/LICENSE.cpython.txt)
+                fi
+                ;;
+              lldb-server)
+                SERVER_ASSET="$name" ANDROID_ABI="${target#android-}" bash scripts/verify-android-server.sh
+                continue
+                ;;
+              *) exit 1 ;;
+            esac
+            tar -tzf "out/dist/$name" | sed 's|^\./||' > "$RUNNER_TEMP/members"
+            for file in "${files[@]}" "lib/clang/${VERSION%%.*}/include/stddef.h" share/licenses/{llvm,clang}/LICENSE.TXT; do
+              grep -Fx "$file" "$RUNNER_TEMP/members"
+            done
+          done <<< "$records"
+          printf '%s\n' 'assets<<EOF' "$(jq -r '.[].asset' <<< "$TARGETS")" EOF >> "$GITHUB_OUTPUT"
+
+      - name: Publish versioned release
+        uses: aosstudio/build-common/actions/publish-versioned@d0fc4e88eeca2369bfb763ca95436d5e2121fc2c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ steps.select.outputs.version }}
+          build_revision: ${{ inputs.build_revision }}
+          assets: ${{ steps.check.outputs.assets }}
+          notes: >-
+            [LLVM ${{ steps.select.outputs.version }} sources](https://github.com/llvm/llvm-project/releases/tag/llvmorg-${{ steps.select.outputs.version }})
+            · [Source and dependency locks](https://github.com/${{ github.repository }}/tree/v${{ steps.select.outputs.version }}-${{ inputs.build_revision }}/locks)
+            · [Build instructions](https://github.com/${{ github.repository }}/blob/v${{ steps.select.outputs.version }}-${{ inputs.build_revision }}/docs/build.md)
