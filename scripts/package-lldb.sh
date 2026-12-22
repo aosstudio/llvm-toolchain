@@ -14,7 +14,6 @@ tar_options=(--sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format
 if [[ $1 == server ]]; then
     asset=$SERVER_ASSET
     install -m 0755 "$SERVER_BUILD/bin/lldb-server" "$stage/bin/"
-    "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$stage/bin/lldb-server"
     cp -r "$ANDROID_NDK_HOME/licenses" "$licenses/ndk"
 elif [[ $HOST == *-windows ]]; then
     asset=$LLDB_ASSET

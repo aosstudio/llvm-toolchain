@@ -13,9 +13,11 @@ esac
 export CMAKE_BUILD_PARALLEL_LEVEL=$BUILD_JOBS
 mkdir -p "$build/tmp"
 export TMPDIR="$build/tmp"
+# Strip at link time so the ELF build ID excludes local paths in DWARF.
 cmake -G Ninja -S "$source_tree/llvm" -B "$build" \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ANDROID_ABI" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+    -DCMAKE_EXE_LINKER_FLAGS=-Wl,--strip-all \
     -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$source_tree=/llvm" \
     -DLLVM_APPEND_VC_REV=OFF -DLLVM_ENABLE_PROJECTS='clang;lldb' -DLLVM_TARGETS_TO_BUILD="$backend" \
     -DLLVM_HOST_TRIPLE="$triple" -DLLVM_NATIVE_TOOL_DIR=/usr/lib/llvm-21/bin \
