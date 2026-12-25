@@ -51,7 +51,9 @@ LLVM_TREE := $(LLVM_TREE)-$(shell sha256sum patches/android-x86-ptrace.patch | c
 endif
 export ANDROID_ABI LLVM_TREE
 ifneq ($(filter %-windows,$(HOST)),)
-LLDB_BUILD ?= $(abspath out/wlldb-$(firstword $(subst -, ,$(HOST))))
+export LLDB_PATCH := patches/windows-lldb-module-paths.patch
+export LLDB_PATCH_ID := $(shell sha256sum $(LLDB_PATCH) | cut -c1-12)
+LLDB_BUILD ?= $(abspath out/wlldb-$(firstword $(subst -, ,$(HOST)))-$(LLDB_PATCH_ID))
 else
 LLDB_BUILD ?= $(abspath out/lldb/$(HOST)/build)
 endif

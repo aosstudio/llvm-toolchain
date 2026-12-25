@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $env:PYTHONDONTWRITEBYTECODE = '1'
 
-function Expand-Input($Archive, $Sha256, $Destination, $Strip, $Members) {
+function Expand-Input($Archive, $Sha256, $Destination, $Strip, $Members, $Patch) {
     if ((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ne $Sha256) {
         throw "Input SHA-256 mismatch for $Archive"
     }
@@ -15,6 +15,10 @@ function Expand-Input($Archive, $Sha256, $Destination, $Strip, $Members) {
     try {
         & "$env:SystemRoot\System32\tar.exe" -xf $Archive "--strip-components=$Strip" -C $stage @Members
         if ($LASTEXITCODE) { throw "Extraction failed for $Archive" }
+        if ($Patch) {
+            & git.exe apply --no-index "--directory=$stage" $Patch
+            if ($LASTEXITCODE) { throw "Failed to apply $Patch" }
+        }
         Move-Item -LiteralPath $stage -Destination $Destination
     } finally {
         if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
@@ -45,11 +49,12 @@ $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $env:Path = "$machinePath;$userPath;$env:Path"
 
 $sourceName = $env:LLVM_SOURCE -replace '\.tar\.xz$', ''
-$source = Join-Path $PWD "out\wsrc-$($env:LLVM_SHA256.Substring(0, 12))"
+$source = "out/wsrc-$($env:LLVM_SHA256.Substring(0, 12))-$env:LLDB_PATCH_ID"
 $projects = 'llvm', 'clang', 'lldb', 'cmake', 'third-party'
 Expand-Input "out/$env:LLVM_SOURCE" $env:LLVM_SHA256 $source 1 @(
     $projects | ForEach-Object { "$sourceName/$_" }
-)
+) $env:LLDB_PATCH
+$source = Join-Path $PWD $source
 
 $binaryName = $env:LLDB_BOOTSTRAP -replace '\.tar\.xz$', ''
 $compiler = Join-Path $PWD "out\wclang-$($env:LLDB_BOOTSTRAP_SHA256.Substring(0, 12))"

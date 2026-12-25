@@ -69,7 +69,7 @@ make verify-lldb HOST=x86_64-windows
 
 Use `HOST=aarch64-windows` for ARM64. The locked clang-cl 23.1.7 compiles LLDB 21.1.8 against the shared Visual C++ runtime and CPython 3.11. The extracted debugger loads the bundled [CPython runtime](https://docs.astral.sh/python-build-standalone/) and LLDB bindings from its own directory.
 
-The Windows verification checks native PE machine types, starts the DAP adapter over stdio, loads the bundled Python bindings and resolves a source breakpoint in an Android ELF object.
+Windows builds require Git to apply the LLDB module path patch. Verification checks native PE machine types, starts the DAP adapter over stdio, loads the bundled Python bindings, maps an Android library directory to a Windows symbol directory and resolves a breakpoint in an Android shared library without a build ID.
 
 ### macOS debugger
 
