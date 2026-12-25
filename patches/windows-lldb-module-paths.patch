@@ -1,0 +1,17 @@
+Subject: [PATCH] LLDB: Normalize module paths before matching search prefixes
+
+On Windows, PathMappingList stores native separators but Target passes
+FileSpec::GetDirectory() with forward slashes. Use the same normalization
+for the lookup so Android libraries can resolve to local symbol files.
+Related source-map discussion: https://github.com/llvm/llvm-project/issues/164771
+
+--- a/lldb/source/Target/PathMappingList.cpp
++++ b/lldb/source/Target/PathMappingList.cpp
+@@ -204,5 +204,6 @@
+ bool PathMappingList::RemapPath(ConstString path,
+                                 ConstString &new_path) const {
+-  if (std::optional<FileSpec> remapped = RemapPath(path.GetStringRef())) {
++  if (std::optional<FileSpec> remapped =
++          RemapPath(NormalizePath(path.GetStringRef()))) {
+     new_path.SetString(remapped->GetPath());
+     return true;

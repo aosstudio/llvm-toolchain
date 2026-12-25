@@ -46,7 +46,13 @@ case $HOST in
         compiler="out/wclang-${LLDB_BOOTSTRAP_SHA256:0:12}/bin"
         fixture=$work/libhello.so
         "$compiler/clang.exe" --target=aarch64-linux-android28 -fuse-ld=lld \
-            -g -O0 -nostdlib -shared tests/hello.cpp -o "$fixture"
+            -g -O0 -nostdlib -shared -Wl,--build-id=none tests/hello.cpp -o "$fixture"
+        # CIDR remaps the Android library directory before loading local symbols.
+        remote=/data/app/org.example.debug/lib/arm64
+        MSYS2_ARG_CONV_EXCL='target modules search-paths' "$work/bin/lldb.exe" -x -b "$fixture" \
+            -o "target modules search-paths add $remote '$(cygpath -am "$work")'" \
+            -o "target modules search-paths query $remote" | tee "$work/mapping.log"
+        grep -Fxq "$(cygpath -aw "$work")" < <(tr -d '\r' < "$work/mapping.log")
         ;;
     *-macos)
         fixture=$work/hello.o
