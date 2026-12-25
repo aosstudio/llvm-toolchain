@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-prefix=${LLVM_PREFIX:-/usr/lib/llvm21}
+prefix=${LLVM_PREFIX:-/usr/lib/llvm23}
 grep -Fx "set(LLVM_PACKAGE_VERSION $LLVM_VERSION)" "$prefix/lib/cmake/llvm/LLVMConfig.cmake"
 mkdir -p "$LLDB_BUILD/tmp"
 export TMPDIR="$LLDB_BUILD/tmp"

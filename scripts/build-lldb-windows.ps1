@@ -50,17 +50,17 @@ $env:Path = "$machinePath;$userPath;$env:Path"
 
 $sourceName = $env:LLVM_SOURCE -replace '\.tar\.xz$', ''
 $source = "out/wsrc-$($env:LLVM_SHA256.Substring(0, 12))-$env:LLDB_PATCH_ID"
-$projects = 'llvm', 'clang', 'lldb', 'cmake', 'third-party'
+$projects = 'llvm', 'clang', 'lldb', 'cmake', 'libc', 'third-party'
 Expand-Input "out/$env:LLVM_SOURCE" $env:LLVM_SHA256 $source 1 @(
     $projects | ForEach-Object { "$sourceName/$_" }
 ) $env:LLDB_PATCH
 $source = Join-Path $PWD $source
 
-$binaryName = $env:LLDB_BOOTSTRAP -replace '\.tar\.xz$', ''
-$compiler = Join-Path $PWD "out\wclang-$($env:LLDB_BOOTSTRAP_SHA256.Substring(0, 12))"
+$binaryName = $env:LLVM_BINARY -replace '\.tar\.xz$', ''
+$compiler = Join-Path $PWD "out\wclang-$($env:LLVM_BINARY_SHA256.Substring(0, 12))"
 $tools = 'clang.exe', 'clang-cl.exe', 'ld.lld.exe', 'lld-link.exe', 'llvm-lib.exe', 'llvm-rc.exe', 'llvm-mt.exe'
-$resourceVersion = $env:LLDB_BOOTSTRAP_VERSION.Split('.')[0]
-Expand-Input "out/$env:LLDB_BOOTSTRAP" $env:LLDB_BOOTSTRAP_SHA256 $compiler 1 @(
+$resourceVersion = $env:LLVM_VERSION.Split('.')[0]
+Expand-Input "out/$env:LLVM_BINARY" $env:LLVM_BINARY_SHA256 $compiler 1 @(
     $tools | ForEach-Object { "$binaryName/bin/$_" }
     "$binaryName/lib/clang/$resourceVersion/include"
 )

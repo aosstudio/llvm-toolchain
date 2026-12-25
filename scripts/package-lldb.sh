@@ -23,7 +23,7 @@ elif [[ $HOST == *-windows ]]; then
     cp "$LLDB_BUILD/bin/"{lldb.exe,lldb-dap.exe,lldb-argdumper.exe,liblldb.dll} "$stage/bin/"
     mkdir -p "$stage/lib/site-packages"
     cp -r "$LLDB_BUILD/lib/site-packages/lldb" "$stage/lib/site-packages/"
-    for binding in "$stage/lib/site-packages/lldb"/_lldb*.pyd; do
+    for binding in "$stage/lib/site-packages/lldb/native"/_lldb*.pyd; do
         test -f "$binding"
         rm -- "$binding"
         ln "$stage/bin/liblldb.dll" "$binding"
@@ -73,58 +73,44 @@ elif [[ $HOST == *-macos ]]; then
             codesign --force --sign - --timestamp=none "$binary"
         fi
     done
-else
+elif [[ $HOST == *-linux-gnu ]]; then
     asset=$LLDB_ASSET
+    printf '%s  out/%s\n' "$LLVM_BINARY_SHA256" "$LLVM_BINARY" "$LLDB_PYTHON_SHA256" "$LLDB_PYTHON_BINARY" | sha256sum --check
+    binary=${LLVM_BINARY%.tar.xz}
+    python=python$LLDB_PYTHON_MINOR
+    tar -xJf "out/$LLVM_BINARY" --strip-components=1 -C "$stage" \
+        "$binary/bin/"{lldb,lldb-dap,lldb-argdumper} "$binary/lib/clang/${LLVM_VERSION%%.*}/include" \
+        "$binary/lib/"{liblldb.so,liblldb.so."${LLVM_VERSION%.*}",liblldb.so."$LLVM_VERSION","$python/site-packages/lldb"}
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$stage" \
+        --exclude='*/__pycache__' --exclude='*/site-packages' --exclude='*/config-*' \
+        --exclude="*/$python/test" --exclude="*/$python/ensurepip" \
+        --exclude='*/lib-dynload/_test*' --exclude='*/lib-dynload/_ctypes_test*' \
+        --exclude='*/lib-dynload/_tkinter*' --exclude='*/lib-dynload/_dbm*' \
+        "python/install/lib/lib$python.so.1.0" "python/install/lib/$python"
+    mkdir "$licenses/python" "$stage/libexec"
+    tar --zstd -xf "out/$LLDB_PYTHON_BINARY" --strip-components=2 -C "$licenses/python" python/licenses
+    for tool in lldb lldb-dap; do
+        mv "$stage/bin/$tool" "$stage/libexec/"
+        install -m 0755 scripts/lldb-launcher.sh "$stage/bin/$tool"
+    done
+    ln -s ../bin/lldb-argdumper "$stage/libexec/lldb-argdumper"
+elif [[ $HOST == *-linux-musl ]]; then
+    asset=$LLDB_ASSET
+    prefix=${LLVM_PREFIX:-/usr/lib/llvm23}
     mkdir "$stage/lib"
-    case $HOST in
-        *-linux-gnu)
-            inputs=out/lldb/$HOST
-            (cd "$inputs" && sha256sum --strict -c "../../../locks/lldb-$HOST.sha256")
-            while read -r _ name; do
-                dpkg-deb -x "$inputs/$name" "$work/deb"
-            done < "locks/lldb-$HOST.sha256"
-            llvm=$work/deb/usr/lib/llvm-21
-            libs=$work/deb/usr/lib/$HOST
-            cp "$llvm/bin/"{lldb,lldb-dap,lldb-argdumper} "$stage/bin/"
-            cp "$libs/"{liblldb-21.so.1,libclang-cpp.so.21.1,libLLVM.so.21.1} "$stage/lib/"
-            cp -a "$llvm/lib/"{clang,python3.13} "$stage/lib/"
-            cp -L "$libs/"{libxml2.so.2,libpython3.13.so.1.0} "$stage/lib/"
-            cp -a "$work/deb/usr/lib/python3.13/." "$stage/lib/python3.13/"
-            # Drop Debian's external links to its site configuration and development library.
-            rm "$stage/lib/python3.13/sitecustomize.py" "$stage/lib/python3.13/config-3.13-$HOST/libpython3.13.so"
-            # Debian resolves its Python path relative to liblldb, under llvm-21/lib.
-            mkdir "$stage/llvm-21"
-            ln -s ../lib "$stage/llvm-21/lib"
-            bindings=$stage/lib/python3.13/site-packages/lldb
-            ln -sfn ../../../liblldb-21.so.1 "$bindings/_lldb.cpython-313-$HOST.so"
-            cp "$work/deb/usr/share/doc/liblldb-21/copyright" "$licenses/debian.txt"
-            cp "$work/deb/usr/share/doc/libpython3.13/copyright" "$licenses/python.txt"
-            cp "$work/deb/usr/share/doc/libxml2/copyright" "$licenses/libxml2.txt"
-            ;;
-        *-linux-musl)
-            prefix=${LLVM_PREFIX:-/usr/lib/llvm21}
-            cp "$LLDB_BUILD/bin/"{lldb,lldb-dap,lldb-argdumper} "$stage/bin/"
-            cp -L "$LLDB_BUILD/lib/liblldb.so.21.1" "$stage/lib/"
-            cp -L "$prefix/lib/"{libclang-cpp.so.21.1,libLLVM.so.21.1} "$stage/lib/"
-            cp -a "$prefix/lib/clang" "$stage/lib/"
-            ;;
-        *) exit 1 ;;
-    esac
+    cp "$LLDB_BUILD/bin/"{lldb,lldb-dap,lldb-argdumper} "$stage/bin/"
+    cp -L "$LLDB_BUILD/lib/liblldb.so.23.1" "$stage/lib/"
+    cp -L "$prefix/lib/"{libclang-cpp.so.23.1,libLLVM.so.23.1} "$stage/lib/"
+    cp -a "$prefix/lib/clang" "$stage/lib/"
     for tool in "$stage"/bin/*; do
         patchelf --set-rpath "\$ORIGIN/../lib" "$tool"
     done
     for library in "$stage"/lib/*.so.*; do
         patchelf --set-rpath "\$ORIGIN" "$library"
     done
-    if [[ $HOST == *-linux-gnu ]]; then
-        mkdir "$stage/libexec"
-        for tool in lldb lldb-dap; do
-            mv "$stage/bin/$tool" "$stage/libexec/"
-            install -m 0755 scripts/lldb-launcher.sh "$stage/bin/$tool"
-        done
-        ln -s ../bin/lldb-argdumper "$stage/libexec/lldb-argdumper"
-    fi
     printf '%s\n' 'AOSStudio set relative library search paths and relocated the LLDB tools and their LLVM dependencies.' > "$licenses/NOTICE"
+else
+    exit 1
 fi
 
 tar "${tar_options[@]}" -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"

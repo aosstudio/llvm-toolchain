@@ -148,12 +148,12 @@ jobs:
           docker run --rm -e TARGET -v "$PWD:/work" -w /work "${ALPINE:-$DEBIAN}" sh -ec '
             if [ -f /etc/alpine-release ]; then
               apk add --no-cache bash make cmake ninja-is-really-ninja python3 coreutils util-linux tar xz gzip patchelf \
-                g++ linux-headers clang21=21.1.8-r3 clang21-dev clang21-static clang21-libclang clang21-extra-tools \
-                llvm21-dev=21.1.8-r1 llvm21-static llvm21-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
-              CC=clang-21 CXX=clang++-21 make build-lldb HOST="$TARGET"
+                g++ linux-headers clang23=23.1.6-r0 clang23-dev clang23-static clang23-libclang clang23-extra-tools \
+                llvm23-dev=23.1.6-r0 llvm23-static llvm23-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
+              CC=clang-23 CXX=clang++-23 make build-lldb HOST="$TARGET"
             else
               apt-get update
-              apt-get install -y --no-install-recommends make xz-utils patchelf
+              apt-get install -y --no-install-recommends make xz-utils zstd
               make package-lldb HOST="$TARGET"
             fi
           '
@@ -162,7 +162,7 @@ jobs:
         if: matrix.tool == 'lldb-server'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends llvm-21 clang-tools-21 ninja-build patch
+          sudo apt-get install -y --no-install-recommends ninja-build patch
           name=aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip
           bash scripts/fetch.sh "$name" "https://github.com/aosstudio/ndk/releases/download/v28.2.13676358-1/$name" \
             f4b1e3ff4e22dc49e1b139a7399ffaf4e6b5a3b22deb490828eb30a47e210d67
@@ -221,9 +221,7 @@ jobs:
               apk add --no-cache bash make g++ libcurl libffi libxml2 zlib zstd-libs
             else
               apt-get update
-              extra=
-              if [ "$TARGET" = x86_64-linux-gnu ]; then extra=libipt2; fi
-              apt-get install -y --no-install-recommends make g++ libcurl4t64 libedit2 libexpat1 libffi8 libncurses6 libz3-4 libzstd1 liblzma5 zlib1g $extra
+              apt-get install -y --no-install-recommends make g++ libncurses6 liblzma5 zlib1g
             fi
             make verify-lldb HOST="$TARGET"
           '

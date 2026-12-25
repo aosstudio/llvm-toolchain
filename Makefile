@@ -10,7 +10,6 @@ export HOST LLVM_BINARY LLVM_BINARY_URL LLVM_BINARY_SHA256 EDITOR_ASSET
 export MACOS_SDK MACOS_DEPLOYMENT_TARGET
 export LLDB_PYTHON_ABI LLDB_PYTHON_BINARY LLDB_PYTHON_SHA256
 export LLDB_PYTHON_MINOR
-export LLDB_BOOTSTRAP LLDB_BOOTSTRAP_VERSION LLDB_BOOTSTRAP_SHA256
 export SWIG_BINARY SWIG_SHA256
 
 .PHONY: check fetch-editor build-editor package-editor verify-editor verify-editor-jni
@@ -26,7 +25,7 @@ fetch-editor: fetch-llvm
 ifneq ($(filter %-linux-musl,$(HOST)),)
 	mkdir -p "out/$(HOST)"
 	while read -r hash name; do \
-	    bash scripts/fetch.sh "$(HOST)/$$name" "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/$${HOST%%-*}/$$name" "$$hash" || exit 1; \
+	    bash scripts/fetch.sh "$(HOST)/$$name" "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/$${HOST%%-*}/$$name" "$$hash" || exit 1; \
 	done < "locks/$(HOST).sha256"
 else ifneq ($(LLVM_BINARY),)
 	bash scripts/fetch.sh "$(LLVM_BINARY)" "$(LLVM_BINARY_URL)" "$(LLVM_BINARY_SHA256)"
@@ -80,24 +79,14 @@ fetch-llvm:
 	bash scripts/fetch.sh "$(LLVM_SOURCE)" "$(LLVM_SOURCE_URL)" "$(LLVM_SHA256)"
 
 fetch-lldb: fetch-llvm
-ifneq ($(filter %-macos,$(HOST)),)
+ifneq ($(LLVM_BINARY),)
+	bash scripts/fetch.sh "$(LLVM_BINARY)" "$(LLVM_BINARY_URL)" "$(LLVM_BINARY_SHA256)"
+endif
+ifneq ($(LLDB_PYTHON_BINARY),)
 	bash scripts/fetch.sh "$(LLDB_PYTHON_BINARY)" "$(LLDB_PYTHON_URL)" "$(LLDB_PYTHON_SHA256)"
-else ifneq ($(filter %-windows,$(HOST)),)
-	bash scripts/fetch.sh "$(LLDB_BOOTSTRAP)" "$(LLDB_BOOTSTRAP_URL)" "$(LLDB_BOOTSTRAP_SHA256)"
-	bash scripts/fetch.sh "$(LLDB_PYTHON_BINARY)" "$(LLDB_PYTHON_URL)" "$(LLDB_PYTHON_SHA256)"
+endif
+ifneq ($(SWIG_BINARY),)
 	bash scripts/fetch.sh "$(SWIG_BINARY)" "$(SWIG_URL)" "$(SWIG_SHA256)"
-else ifeq ($(filter %-linux-gnu,$(HOST)),)
-	@test "$(HOST)" = x86_64-linux-musl || test "$(HOST)" = aarch64-linux-musl
-else
-	mkdir -p "out/lldb/$(HOST)"
-	while read -r hash name; do \
-	    case $$name in \
-	        libpython*) pool=p/python3.13 ;; \
-	        libxml2_*) pool=libx/libxml2 ;; \
-	        *) pool=l/llvm-toolchain-21 ;; \
-	    esac; \
-	    bash scripts/fetch.sh "lldb/$(HOST)/$$name" "https://deb.debian.org/debian/pool/main/$$pool/$$name" "$$hash" || exit 1; \
-	done < "locks/lldb-$(HOST).sha256"
 endif
 
 build-lldb: fetch-lldb

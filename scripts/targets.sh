@@ -28,13 +28,13 @@ targets=$(jq -c --arg version "$version" --argjson inputs "$DISPATCH_INPUTS" '
     "tools": ["clang-tools", "lldb"],
     "runner": "ubuntu-26.04",
     "debian": "debian@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d",
-    "alpine": "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+    "alpine": "alpine@sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1"
   },
   "aarch64-linux-musl": {
     "tools": ["clang-tools", "lldb"],
     "runner": "ubuntu-26.04-arm",
     "debian": "debian@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b",
-    "alpine": "alpine@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29"
+    "alpine": "alpine@sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a"
   },
   "x86_64-macos": {"tools": ["clang-tools", "lldb"], "runner": "xcode-27"},
   "aarch64-macos": {"tools": ["clang-tools", "lldb"], "runner": "xcode-27"},
