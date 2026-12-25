@@ -25,11 +25,12 @@ for tool in lldb lldb-dap; do
     [[ $version == *"lldb version $LLVM_VERSION"* && $version != *Traceback* ]]
 done
 test -s "$work/share/licenses/lldb/LICENSE.TXT"
-test -s "$work/share/licenses/lldb/tools/lldb-dap/LICENSE.TXT"
 test -s "$work/lib/clang/${LLVM_VERSION%%.*}/include/stddef.h"
 if [[ -n $python ]]; then
-    test -s "$work/share/licenses/python/LICENSE.cpython.txt"
     "$python" -B tests/verify-lldb-dap.py "$work/bin" "$HOST"
+fi
+if [[ -n $python || $HOST == *-linux-gnu ]]; then
+    test -s "$work/share/licenses/python/LICENSE.cpython.txt"
     (
         cd "$work"
         "bin/lldb$suffix" -x -b -o 'script import lldb, pathlib, sys; assert all(pathlib.Path(path).resolve().is_relative_to(pathlib.Path.cwd()) for path in (lldb.__file__, sys.prefix)); print("Bundled LLDB Python bindings loaded")'
@@ -43,7 +44,7 @@ fi
 
 case $HOST in
     *-windows)
-        compiler="out/wclang-${LLDB_BOOTSTRAP_SHA256:0:12}/bin"
+        compiler="out/wclang-${LLVM_BINARY_SHA256:0:12}/bin"
         fixture=$work/libhello.so
         "$compiler/clang.exe" --target=aarch64-linux-android28 -fuse-ld=lld \
             -g -O0 -nostdlib -shared -Wl,--build-id=none tests/hello.cpp -o "$fixture"

@@ -3,8 +3,8 @@ set -euo pipefail
 licenses=$1
 source=${LLVM_SOURCE%.tar.xz}
 case $2 in
-    editor) notices=(clang-tools-extra/{LICENSE.TXT,clang-tidy/{cert,hicpp}/LICENSE.TXT}) ;;
-    debugger) notices=(lldb/{LICENSE.TXT,tools/lldb-dap/LICENSE.TXT}) ;;
+    editor) notices=(clang-tools-extra/{LICENSE.TXT,clang-tidy/cert/LICENSE.TXT}) ;;
+    debugger) notices=(lldb/LICENSE.TXT) ;;
     *) exit 1 ;;
 esac
 mkdir -p "$licenses"

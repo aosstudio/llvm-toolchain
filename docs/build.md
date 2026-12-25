@@ -1,6 +1,6 @@
 # Build and use AOSStudio LLVM Toolchain
 
-The editor tools and debugger use [LLVM 21.1.8](https://github.com/llvm/llvm-project/releases/tag/llvmorg-21.1.8). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
+The editor tools and debugger use [LLVM 23.1.6](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.6). The [source lock](../locks/llvm.mk) records the upstream commit, release URLs and SHA-256 values.
 
 ## GitHub Actions
 
@@ -21,9 +21,9 @@ make build-editor HOST=x86_64-linux-gnu
 make verify-editor HOST=x86_64-linux-gnu
 ```
 
-For offline builds, run `make fetch-editor` once with network access and then `make package-editor` offline, specifying the same `HOST` both times. Assembly verifies every input before extraction. The output is `out/dist/aosstudio-clang-tools-21.1.8-<host>.tar.gz`. LLVM, Clang and clang-tools-extra use Apache-2.0 with LLVM exceptions. Keep the upstream notices with the package.
+For offline builds, run `make fetch-editor` once with network access and then `make package-editor` offline, specifying the same `HOST` both times. Assembly verifies every input before extraction. The output is `out/dist/aosstudio-clang-tools-23.1.6-<host>.tar.gz`. LLVM, Clang and clang-tools-extra use Apache-2.0 with LLVM exceptions. Keep the upstream notices with the package.
 
-The glibc builds use LLVM's release executables and resource headers. The musl builds use Alpine 3.24 packages from [clang21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/ae31ee6bd9b88ee679224bbb0105585725b33cdc/main/clang21) and [llvm21](https://gitlab.alpinelinux.org/alpine/aports/-/tree/4b9b094db09064adf09759b02ce63d23ab3d8cbb/main/llvm21), pinned separately for [x86-64](../locks/x86_64-linux-musl.sha256) and [ARM64](../locks/aarch64-linux-musl.sha256). The executables use a relative RUNPATH to find the bundled LLVM and Clang shared libraries after extraction.
+The glibc builds use LLVM's release executables and resource headers. The musl builds use Alpine 3.25 packages from [clang23](https://gitlab.alpinelinux.org/alpine/aports/-/tree/cf0cd1cf56b7541f48e1b185964d8d4b6808cb51/main/clang23) and [llvm23](https://gitlab.alpinelinux.org/alpine/aports/-/tree/0ff254ace41866ecb1d617f937270472a79c38ca/main/llvm23), pinned separately for [x86-64](../locks/x86_64-linux-musl.sha256) and [ARM64](../locks/aarch64-linux-musl.sha256). The executables use a relative RUNPATH to find the bundled LLVM and Clang shared libraries after extraction.
 
 The two Windows targets use LLVM release archives. Both macOS targets build from the pinned sources on Apple Silicon with the same Xcode and SDK as LLDB, CMake and Ninja. Intel verification runs under Rosetta. Verification checks that each editor executable and the LLDB and Python binaries match the requested architecture, have valid signatures and require at most macOS 12.0.
 
@@ -37,26 +37,26 @@ This checks formatting and parses the JNI source with the packaged clangd. It re
 
 ## LLDB and Android debugging
 
-Build on disk and leave the output directory in place to reuse the verified LLVM sources. On Linux, install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and patchelf.
+Build on disk and leave the output directory in place to reuse the verified LLVM sources. On Linux, install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and, for musl, patchelf.
 
-For glibc, use Debian 13 with `dpkg-deb`. The [x86-64](../locks/lldb-x86_64-linux-gnu.sha256) and [ARM64](../locks/lldb-aarch64-linux-gnu.sha256) locks cover Debian's LLVM 21 backport, CPython 3.13 and libxml2. Both architectures can be packaged on one machine. Run verification on the matching host.
+For glibc, install zstd on Debian 13. The debugger and editor use the same upstream LLVM release archive. The debugger also includes [CPython 3.14](https://docs.astral.sh/python-build-standalone/) for its Python bindings. Both architectures can be packaged on one machine. Run verification on the matching host.
 
 ```sh
 make build-lldb HOST=x86_64-linux-gnu
 make verify-lldb HOST=x86_64-linux-gnu
 ```
 
-For musl, build LLDB from source on the target Alpine 3.24 host against LLVM and Clang 21.1.8. Install the following additional build dependencies.
+For musl, build LLDB from source on the target Alpine 3.25 host against LLVM and Clang 23.1.6. Install the following additional build dependencies.
 
 ```sh
 apk add cmake ninja-is-really-ninja python3 util-linux g++ linux-headers \
-  clang21=21.1.8-r3 clang21-dev clang21-static clang21-libclang clang21-extra-tools \
-  llvm21-dev=21.1.8-r1 llvm21-static llvm21-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
-CC=clang-21 CXX=clang++-21 make build-lldb HOST="$(uname -m)-linux-musl"
+  clang23=23.1.6-r0 clang23-dev clang23-static clang23-libclang clang23-extra-tools \
+  llvm23-dev=23.1.6-r0 llvm23-static llvm23-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
+CC=clang-23 CXX=clang++-23 make build-lldb HOST="$(uname -m)-linux-musl"
 make verify-lldb HOST="$(uname -m)-linux-musl"
 ```
 
-The output is `out/dist/aosstudio-lldb-21.1.8-<host>.tar.gz`. Verification extracts the package to a new path, checks the debugger and adapter versions and resolves a breakpoint in a C++ program with debug information.
+The output is `out/dist/aosstudio-lldb-23.1.6-<host>.tar.gz`. Verification extracts the package to a new path, checks the debugger and adapter versions and resolves a breakpoint in a C++ program with debug information.
 
 ### Windows debugger
 
@@ -67,7 +67,7 @@ make build-lldb HOST=x86_64-windows
 make verify-lldb HOST=x86_64-windows
 ```
 
-Use `HOST=aarch64-windows` for ARM64. The locked clang-cl 23.1.7 compiles LLDB 21.1.8 against the shared Visual C++ runtime and CPython 3.11. The extracted debugger loads the bundled [CPython runtime](https://docs.astral.sh/python-build-standalone/) and LLDB bindings from its own directory.
+Use `HOST=aarch64-windows` for ARM64. The locked clang-cl 23.1.6 compiles LLDB 23.1.6 against the shared Visual C++ runtime and CPython 3.11. The extracted debugger loads the bundled [CPython runtime](https://docs.astral.sh/python-build-standalone/) and LLDB bindings from its own directory.
 
 Windows builds require Git to apply the LLDB module path patch. Verification checks native PE machine types, starts the DAP adapter over stdio, loads the bundled Python bindings, maps an Android library directory to a Windows symbol directory and resolves a breakpoint in an Android shared library without a build ID.
 
@@ -84,14 +84,14 @@ Use `HOST=x86_64-macos` for Intel. When building or verifying the Intel package 
 
 ### Android server
 
-On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build llvm-21 clang-tools-21 python3 curl xz-utils patch` and extract [AOSStudio NDK r28c](https://github.com/aosstudio/ndk/releases/tag/v28.2.13676358-1) for Linux x86-64 with glibc. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
+On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build python3 curl xz-utils patch` and extract [AOSStudio NDK r28c](https://github.com/aosstudio/ndk/releases/tag/v28.2.13676358-1) for Linux x86-64 with glibc. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
 
 ```sh
 make build-android-server ANDROID_ABI=x86_64
 make verify-android-server ANDROID_ABI=x86_64
 ```
 
-The output is `out/dist/aosstudio-lldb-server-21.1.8-android-<abi>.tar.gz`. The server targets Android API 28 and links the C++ runtime statically. The archive check inspects the ELF architecture, Android loader, shared library dependencies and license notices. A live breakpoint test also needs a matching Android device or emulator and a debuggable app.
+The output is `out/dist/aosstudio-lldb-server-23.1.6-android-<abi>.tar.gz`. The server targets Android API 28 and links the C++ runtime statically. The archive check inspects the ELF architecture, Android loader, shared library dependencies and license notices. A live breakpoint test also needs a matching Android device or emulator and a debuggable app.
 
 ### JNI breakpoint check
 

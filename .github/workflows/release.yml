@@ -56,8 +56,8 @@ jobs:
                 files=("bin/clangd$suffix" "bin/clang-format$suffix" share/licenses/clang-tools-extra/LICENSE.TXT)
                 ;;
               lldb)
-                files=("bin/lldb$suffix" "bin/lldb-dap$suffix" share/licenses/lldb/LICENSE.TXT share/licenses/lldb/tools/lldb-dap/LICENSE.TXT)
-                if [[ $target == *-macos || $target == *-windows ]]; then
+                files=("bin/lldb$suffix" "bin/lldb-dap$suffix" share/licenses/lldb/LICENSE.TXT)
+                if [[ $target != *-linux-musl ]]; then
                   files+=(share/licenses/python/LICENSE.cpython.txt)
                 fi
                 ;;

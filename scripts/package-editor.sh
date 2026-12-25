@@ -31,9 +31,9 @@ if [[ $HOST == *-macos ]]; then
         -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF \
         -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_PARALLEL_LINK_JOBS=1
     cmake --build "$work/build" --parallel "${BUILD_JOBS:-4}" --target clangd clang-format clang-resource-headers
-    mkdir -p "$stage/bin" "$stage/lib/clang/21"
+    mkdir -p "$stage/bin" "$stage/lib/clang/23"
     cp "$work/build/bin/"{clangd,clang-format} "$stage/bin/"
-    cp -R "$work/build/lib/clang/21/include" "$stage/lib/clang/21/"
+    cp -R "$work/build/lib/clang/23/include" "$stage/lib/clang/23/"
     for tool in "$stage"/bin/*; do
         strip -S "$tool"
         codesign --force --sign - --timestamp=none "$tool"
@@ -44,16 +44,16 @@ elif [[ $HOST == *-linux-musl ]]; then
     mkdir -p "$stage/bin" "$stage/lib"
     while read -r _ name; do
         case "$name" in
-            clang21-extra-tools-*) files=(usr/lib/llvm21/bin/{clangd,clang-format}) ;;
-            clang21-headers-*) files=(usr/lib/llvm21/lib/clang/21/include) ;;
-            clang21-libs-*) files=(usr/lib/llvm21/lib/libclang-cpp.so.21.1) ;;
-            llvm21-libs-*) files=(usr/lib/libLLVM.so.21.1) ;;
+            clang23-extra-tools-*) files=(usr/lib/llvm23/bin/{clangd,clang-format}) ;;
+            clang23-headers-*) files=(usr/lib/llvm23/lib/clang/23/include) ;;
+            clang23-libs-*) files=(usr/lib/llvm23/lib/libclang-cpp.so.23.1) ;;
+            llvm23-libs-*) files=(usr/lib/libLLVM.so.23.1) ;;
             *) exit 1 ;;
         esac
         tar --warning=no-unknown-keyword -xzf "$inputs/$name" -C "$work" "${files[@]}"
     done < "locks/$HOST.sha256"
-    mv "$work"/usr/lib/llvm21/bin/* "$stage/bin/"
-    mv "$work"/usr/lib/llvm21/lib/* "$work/usr/lib/libLLVM.so.21.1" "$stage/lib/"
+    mv "$work"/usr/lib/llvm23/bin/* "$stage/bin/"
+    mv "$work"/usr/lib/llvm23/lib/* "$work/usr/lib/libLLVM.so.23.1" "$stage/lib/"
     for tool in "$stage"/bin/*; do
         patchelf --set-rpath "\$ORIGIN/../lib" "$tool"
     done
