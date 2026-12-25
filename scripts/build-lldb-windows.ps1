@@ -50,7 +50,7 @@ $env:Path = "$machinePath;$userPath;$env:Path"
 
 $sourceName = $env:LLVM_SOURCE -replace '\.tar\.xz$', ''
 $source = "out/wsrc-$($env:LLVM_SHA256.Substring(0, 12))-$env:LLDB_PATCH_ID"
-$projects = 'llvm', 'clang', 'lldb', 'cmake', 'third-party'
+$projects = 'llvm', 'clang', 'lldb', 'cmake', 'libc', 'third-party'
 Expand-Input "out/$env:LLVM_SOURCE" $env:LLVM_SHA256 $source 1 @(
     $projects | ForEach-Object { "$sourceName/$_" }
 ) $env:LLDB_PATCH

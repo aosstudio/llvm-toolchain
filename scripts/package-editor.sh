@@ -21,7 +21,7 @@ if [[ $HOST == *-macos ]]; then
     [[ $arch != aarch64 ]] || arch=arm64
     export TMPDIR="$PWD/$work/tmp"
     mkdir "$TMPDIR"
-    tar -xJf "out/$LLVM_SOURCE" -C "$work" "$source"/{llvm,clang,clang-tools-extra,cmake,third-party}
+    tar -xJf "out/$LLVM_SOURCE" -C "$work" "$source"/{llvm,clang,clang-tools-extra,cmake,libc,third-party}
     cmake -G Ninja -S "$work/$source/llvm" -B "$work/build" \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_APPLE_SILICON_PROCESSOR="$arch" \
         -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_DEPLOYMENT_TARGET" -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$MACOS_SDK" --show-sdk-path)" \

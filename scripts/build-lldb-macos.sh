@@ -17,7 +17,7 @@ trap 'rm -rf -- "$work"' EXIT
 if [[ ! -d $source ]]; then
     mkdir "$work/source"
     tar -xJf "out/$LLVM_SOURCE" --strip-components=1 -C "$work/source" \
-        "${LLVM_SOURCE%.tar.xz}"/{llvm,clang,lldb,cmake,third-party}
+        "${LLVM_SOURCE%.tar.xz}"/{llvm,clang,lldb,cmake,libc,third-party}
     mv -T "$work/source" "$source" || [[ -d $source ]]
 fi
 if [[ ! -f $python/.input-$LLDB_PYTHON_SHA256 ]]; then
