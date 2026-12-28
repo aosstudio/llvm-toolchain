@@ -5,6 +5,9 @@ work=$(mktemp -d "$PWD/out/verify-lldb.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export HOME="$work" TMPDIR="$work" PYTHONDONTWRITEBYTECODE=1
 tar -xzf "out/dist/$LLDB_ASSET" -C "$work"
+if [[ $HOST == *-linux-* ]]; then
+    PYTHONPATH=build-common/python python3 -B -m build_common.linux_runtime verify lldb "$HOST" "$work"
+fi
 suffix=
 python=
 case $HOST in

@@ -70,6 +70,10 @@ else
 fi
 
 bash scripts/llvm-notices.sh "$licenses" editor
+if [[ $HOST == *-linux-* ]]; then
+    PYTHONPATH=build-common/python python3 -B -m build_common.linux_runtime install clang-tools "$HOST" "$stage"
+fi
+
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
     -C "$stage" -cf - bin lib share | gzip -n > "$work/$EDITOR_ASSET"
 mv -f "$work/$EDITOR_ASSET" "out/dist/$EDITOR_ASSET"

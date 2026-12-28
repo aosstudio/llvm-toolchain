@@ -5,6 +5,9 @@ work=$(mktemp -d "$PWD/out/verify-editor.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export HOME="$work" TMPDIR="$work"
 tar -xzf "out/dist/$EDITOR_ASSET" -C "$work"
+if [[ $HOST == *-linux-* ]]; then
+    PYTHONPATH=build-common/python python3 -B -m build_common.linux_runtime verify clang-tools "$HOST" "$work"
+fi
 case "$HOST" in
     *-windows) suffix=.exe ;;
     *) suffix= ;;

@@ -113,6 +113,10 @@ else
     exit 1
 fi
 
+if [[ $1 == host && $HOST == *-linux-* ]]; then
+    PYTHONPATH=build-common/python python3 -B -m build_common.linux_runtime install lldb "$HOST" "$stage"
+fi
+
 tar "${tar_options[@]}" -C "$stage" -cf - . | gzip -n -1 > "$work/$asset"
 mv -f "$work/$asset" "out/dist/$asset"
 sha256sum "out/dist/$asset"
