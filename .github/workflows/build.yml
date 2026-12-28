@@ -99,6 +99,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Package Linux tools in Debian
         if: matrix.tool == 'clang-tools' && runner.os == 'Linux'
@@ -106,7 +107,7 @@ jobs:
           make fetch-editor HOST="$TARGET"
           docker run --rm -e TARGET -v "$PWD:/work" -w /work "$DEBIAN" sh -ec '
             apt-get update
-            apt-get install -y --no-install-recommends make xz-utils patchelf util-linux
+            apt-get install -y --no-install-recommends make xz-utils patchelf util-linux binutils python3 curl ca-certificates
             make package-editor HOST="$TARGET"
           '
 
@@ -147,13 +148,13 @@ jobs:
           make fetch-lldb HOST="$TARGET"
           docker run --rm -e TARGET -v "$PWD:/work" -w /work "${ALPINE:-$DEBIAN}" sh -ec '
             if [ -f /etc/alpine-release ]; then
-              apk add --no-cache bash make cmake ninja-is-really-ninja python3 coreutils util-linux tar xz gzip patchelf \
+              apk add --no-cache bash make cmake ninja-is-really-ninja python3 coreutils util-linux tar xz gzip patchelf binutils curl ca-certificates \
                 g++ linux-headers clang23=23.1.6-r0 clang23-dev clang23-static clang23-libclang clang23-extra-tools \
                 llvm23-dev=23.1.6-r0 llvm23-static llvm23-gtest libxml2-dev curl-dev libffi-dev zlib-dev zstd-dev
               CC=clang-23 CXX=clang++-23 make build-lldb HOST="$TARGET"
             else
               apt-get update
-              apt-get install -y --no-install-recommends make xz-utils zstd
+              apt-get install -y --no-install-recommends make xz-utils zstd patchelf binutils python3 curl ca-certificates
               make package-lldb HOST="$TARGET"
             fi
           '
@@ -164,8 +165,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build patch
           name=aosstudio-ndk-28.2.13676358-x86_64-linux-gnu.zip
-          bash scripts/fetch.sh "$name" "https://github.com/aosstudio/ndk/releases/download/v28.2.13676358-1/$name" \
-            f4b1e3ff4e22dc49e1b139a7399ffaf4e6b5a3b22deb490828eb30a47e210d67
+          bash scripts/fetch.sh "$name" "https://github.com/aosstudio/ndk/releases/download/v28.2.13676358-2/$name" \
+            c2bdae4bb8b74ce48ca2991da52b7609407cad9c4881450e68abf5695d0aa505
           unzip -q "out/$name" -d out
           ANDROID_NDK_HOME="$PWD/out/ndk-28.2.13676358" make build-android-server ANDROID_ABI="${TARGET#android-}"
 
@@ -181,10 +182,10 @@ jobs:
         run: |
           docker run --rm -e TARGET -v "$PWD:/work" -w /work "${ALPINE:-$DEBIAN}" sh -ec '
             if [ -f /etc/alpine-release ]; then
-              apk add --no-cache bash make libstdc++ libffi libxml2 zlib zstd-libs
+              apk add --no-cache bash make python3 binutils
             else
               apt-get update
-              apt-get install -y --no-install-recommends make libstdc++6 zlib1g
+              apt-get install -y --no-install-recommends make python3 binutils
             fi
             make verify-editor HOST="$TARGET"
           '
@@ -218,10 +219,10 @@ jobs:
         run: |
           docker run --rm -e TARGET -v "$PWD:/work" -w /work "${ALPINE:-$DEBIAN}" sh -ec '
             if [ -f /etc/alpine-release ]; then
-              apk add --no-cache bash make g++ libcurl libffi libxml2 zlib zstd-libs
+              apk add --no-cache bash make g++ python3 binutils
             else
               apt-get update
-              apt-get install -y --no-install-recommends make g++ libncurses6 liblzma5 zlib1g
+              apt-get install -y --no-install-recommends make g++ python3 binutils
             fi
             make verify-lldb HOST="$TARGET"
           '

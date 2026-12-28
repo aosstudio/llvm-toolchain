@@ -14,7 +14,7 @@ Run **Release** on `main` with a positive `build_revision`, starting at `1`. It 
 
 ## C/C++ editor tools
 
-Use GNU Make, Bash, curl, coreutils, GNU tar, xz and gzip. Linux assembly also needs findmnt and, for musl, patchelf. Set `HOST` to `x86_64-linux-gnu` (default), `aarch64-linux-gnu`, `x86_64-linux-musl` or `aarch64-linux-musl`. All four archives can be assembled on Debian 13. Run verification on the corresponding host with its [runtime dependencies](../README.md).
+Use GNU Make, Bash, curl, coreutils, GNU tar, xz and gzip. For Linux, initialize the build-common submodule with `git submodule update --init`. Install findmnt, Python 3.11 or later, GNU binutils and patchelf. GNU targets also require dpkg-deb. Set `HOST` to `x86_64-linux-gnu` (default), `aarch64-linux-gnu`, `x86_64-linux-musl` or `aarch64-linux-musl`. All four archives can be assembled on Debian 13. Run verification on the corresponding host. The Linux archives include private runtime libraries in `lib/runtime` and their notices in `share/licenses/linux-runtime`.
 
 ```sh
 make build-editor HOST=x86_64-linux-gnu
@@ -37,7 +37,7 @@ This checks formatting and parses the JNI source with the packaged clangd. It re
 
 ## LLDB and Android debugging
 
-Build on disk and leave the output directory in place to reuse the verified LLVM sources. On Linux, install the [runtime dependencies](../README.md), a C++ compiler for the verification fixture, GNU Make, Bash, curl, GNU tar, gzip, xz, coreutils and, for musl, patchelf.
+Build on disk and leave the output directory in place to reuse the verified LLVM sources. On Linux, install the Linux packaging tools listed above and a C++ compiler for the verification fixture.
 
 For glibc, install zstd on Debian 13. The debugger and editor use the same upstream LLVM release archive. The debugger also includes [CPython 3.14](https://docs.astral.sh/python-build-standalone/) for its Python bindings. Both architectures can be packaged on one machine. Run verification on the matching host.
 
@@ -84,7 +84,7 @@ Use `HOST=x86_64-macos` for Intel. When building or verifying the Intel package 
 
 ### Android server
 
-On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build python3 curl xz-utils patch` and extract [AOSStudio NDK r28c](https://github.com/aosstudio/ndk/releases/tag/v28.2.13676358-1) for Linux x86-64 with glibc. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
+On Ubuntu 26.04 x86-64, install `build-essential cmake ninja-build python3 curl xz-utils patch` and extract [AOSStudio NDK r28c](https://github.com/aosstudio/ndk/releases/tag/v28.2.13676358-2) for Linux x86-64 with glibc. Set `ANDROID_NDK_HOME` to the directory containing `source.properties`. Build once per target ABI. The available targets are `x86_64`, `arm64-v8a`, `x86` and `armeabi-v7a`.
 
 ```sh
 make build-android-server ANDROID_ABI=x86_64
